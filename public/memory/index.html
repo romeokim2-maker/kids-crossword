@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>동물 짝꿍 메모리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 초등 1학년 교실 놀이, 크고 밝고 다정하게
+   IDEA: 책상 위에 뒤집어 깔아 둔 동물 그림 카드 한 벌
+   PICTURE: 화면 가득 펼쳐진 카드 판, 오프닝에서는 카드가 팔랑팔랑 뒤집혀요
+   COLOUR and TYPE: 민트 초록 바탕, 카드 뒷면은 산호 빨강 무늬, 앞면은 흰색 / Jua 한 가지
+   LAYOUT: 오프닝 → 난이도·주제 고르기 → 카드 판(위에 점수 줄) → 결과 */
+:root{color-scheme:light dark;--bg:light-dark(#bff0dc,#12302a);--ink:light-dark(#163b33,#e8fff6);--card:light-dark(#ffffff,#21463e);--back:#ff6f61;--back2:#ffb35c;--ok:#47c06d;--hi:#ffd447;--soft:light-dark(#e6fbf2,#1a3b34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:20px/1.45 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(14px,3vw,28px) max(4vw,12px)}
+.wrap{max-width:1000px;margin:auto}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
+.screen{display:none}.screen.show{display:block}
+/* 오프닝 */
+.open{text-align:center;padding-top:clamp(20px,6vh,60px)}
+.open h1{font-weight:400;font-size:clamp(44px,10vw,80px);line-height:1.05;margin:0}
+.open p{font-size:clamp(20px,3.4vw,26px);margin:10px 0 24px}
+.fan{display:flex;justify-content:center;gap:clamp(6px,2vw,16px);margin:10px auto 30px;flex-wrap:wrap}
+.fan .mini{width:clamp(64px,14vw,110px);aspect-ratio:3/4;perspective:600px}
+.fan .mini i{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:spin 4s ease-in-out infinite}
+.fan .mini b,.fan .mini em{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;display:grid;place-items:center;font-style:normal;font-weight:400}
+.fan .mini b{background:var(--back);background-image:radial-gradient(circle at 50% 50%,var(--back2) 0 18%,transparent 19%),repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px);box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.fan .mini em{background:var(--card);transform:rotateY(180deg);font-size:clamp(34px,8vw,60px);box-shadow:0 6px 0 rgba(0,0,0,.12)}
+@keyframes spin{0%,30%{transform:rotateY(0)}45%,80%{transform:rotateY(180deg)}95%,100%{transform:rotateY(360deg)}}
+.big{background:var(--back);color:#fff;border:0;border-radius:99px;min-height:68px;padding:8px 44px;font-size:30px;box-shadow:0 7px 0 #c9483c}
+.big:active{transform:translateY(4px);box-shadow:0 3px 0 #c9483c}
+/* 고르기 */
+.pick h2{font-weight:400;font-size:clamp(28px,5vw,40px);margin:0 0 4px;text-align:center}
+.pick h3{font-weight:400;font-size:24px;margin:22px 0 10px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}.opts.two{grid-template-columns:minmax(0,1fr)}}
+.opt{background:var(--card);border:5px solid transparent;border-radius:22px;padding:14px 12px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.1);min-height:110px}
+.opt[aria-pressed=true]{border-color:var(--back);background:var(--soft)}
+.opt strong{display:block;font-weight:400;font-size:30px}
+.opt span{display:block;font-size:17px;opacity:.75}
+.opt .ex{font-size:26px;opacity:1;margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}
+.ghost{background:transparent;border:3px solid currentColor;border-radius:99px;min-height:54px;padding:4px 24px;font-size:22px}
+/* 게임 */
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.pill{background:var(--card);border-radius:99px;padding:6px 16px;font-size:19px;white-space:nowrap}
+.pill b{font-weight:400;color:var(--back)}
+.pill.turn{background:var(--hi);color:#3a2a00}
+.bar .sp{margin-left:auto}
+.small{background:var(--card);border:0;border-radius:99px;min-height:46px;padding:4px 16px;font-size:18px}
+.board{display:grid;gap:clamp(6px,1.4vw,14px);margin:auto}
+.card{aspect-ratio:3/4;perspective:800px;border:0;padding:0;background:none}
+.card .in{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s}
+.card.up .in,.card.done .in{transform:rotateY(180deg)}
+.card .f,.card .b{position:absolute;inset:0;border-radius:clamp(10px,2vw,18px);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.14)}
+.card .b{background:var(--back);background-image:radial-gradient(circle at 50% 50%,var(--back2) 0 16%,transparent 17%),repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px)}
+.card .f{background:#fff;color:#163b33;transform:rotateY(180deg);padding:4px;text-align:center;line-height:1.1}
+.card .pic{font-size:var(--pic,48px)}
+.card .word{font-size:var(--word,26px)}
+.card.done .f{background:#e4f8e9;outline:4px solid var(--ok)}
+.card.miss .f{animation:shake .4s}
+@keyframes shake{25%{transform:rotateY(180deg) translateX(-6px)}75%{transform:rotateY(180deg) translateX(6px)}}
+.toast{text-align:center;min-height:1.6em;font-size:24px;margin:10px 0 0}
+/* 결과 */
+.end{text-align:center;padding-top:4vh}
+.end .stars{font-size:clamp(60px,14vw,100px);color:#f5a400;letter-spacing:8px;line-height:1.1}
+.end h2{font-weight:400;font-size:clamp(36px,8vw,60px);margin:6px 0}
+.end p{font-size:22px;margin:4px 0}
+.found{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px auto;max-width:760px}
+.found span{background:var(--card);border-radius:14px;padding:4px 12px;font-size:20px}
+.conf{position:fixed;top:-20px;width:14px;height:20px;border-radius:4px;z-index:10;pointer-events:none;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.fan .mini i,.card.miss .f,.conf{animation:none}.card .in{transition:none}.conf{display:none}}
+.foot{font-size:15px;opacity:.7;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+
+<section class="screen show open" id="sOpen">
+  <h1>동물 짝꿍 메모리</h1>
+  <p>카드를 두 장씩 뒤집어 동물 그림과 이름 짝을 찾아요!</p>
+  <div class="fan" aria-hidden="true">
+    <div class="mini"><i style="animation-delay:0s"><b></b><em>🐶</em></i></div>
+    <div class="mini"><i style="animation-delay:.3s"><b></b><em>강아지</em></i></div>
+    <div class="mini"><i style="animation-delay:.6s"><b></b><em>🐰</em></i></div>
+    <div class="mini"><i style="animation-delay:.9s"><b></b><em>rabbit</em></i></div>
+  </div>
+  <button class="big" id="toPick">시작하기</button>
+</section>
+
+<section class="screen pick" id="sPick">
+  <h2>어떻게 놀까요?</h2>
+  <h3>1. 난이도를 골라요</h3>
+  <div class="opts" id="lv">
+    <button class="opt" data-v="easy" aria-pressed="true"><strong>초급</strong><span>6쌍 · 카드 12장</span><span>처음에 3초 동안 보여 줘요</span></button>
+    <button class="opt" data-v="mid" aria-pressed="false"><strong>중급</strong><span>10쌍 · 카드 20장</span></button>
+    <button class="opt" data-v="hard" aria-pressed="false"><strong>고급</strong><span>15쌍 · 카드 30장</span></button>
+  </div>
+  <h3>2. 카드 종류를 골라요</h3>
+  <div class="opts two" id="tp">
+    <button class="opt" data-v="ko" aria-pressed="true"><strong>동물그림 + 한글</strong><span class="ex">🦁 ↔ 사자</span></button>
+    <button class="opt" data-v="en" aria-pressed="false"><strong>동물그림 + 영어</strong><span class="ex">🦁 ↔ lion</span></button>
+  </div>
+  <h3>3. 몇 명이 할까요?</h3>
+  <div class="opts two" id="pl">
+    <button class="opt" data-v="1" aria-pressed="true"><strong>혼자 하기</strong><span>적은 횟수로 다 찾아요</span></button>
+    <button class="opt" data-v="2" aria-pressed="false"><strong>둘이 하기</strong><span>번갈아 뒤집고 짝을 더 많이 찾으면 이겨요</span></button>
+  </div>
+  <div class="row"><button class="big" id="go">게임 시작!</button></div>
+</section>
+
+<section class="screen" id="sGame">
+  <div class="bar" id="bar"></div>
+  <div class="board" id="board"></div>
+  <p class="toast" id="toast" aria-live="polite"></p>
+</section>
+
+<section class="screen end" id="sEnd"></section>
+
+<p class="foot">동물 이름 소리는 선생님 목소리 파일이 있으면 그 목소리로, 없으면 기기의 읽어 주기 기능으로 나와요.</p>
+</div></main>
+
+<script>
+{
+const ANIMALS=[["🐶","강아지","dog"],["🐱","고양이","cat"],["🐰","토끼","rabbit"],["🦁","사자","lion"],["🐯","호랑이","tiger"],["🐘","코끼리","elephant"],["🦒","기린","giraffe"],["🐵","원숭이","monkey"],["🐻","곰","bear"],["🐷","돼지","pig"],["🐮","소","cow"],["🐴","말","horse"],["🐑","양","sheep"],["🦆","오리","duck"],["🐔","닭","chicken"],["🐸","개구리","frog"],["🐟","물고기","fish"],["🐳","고래","whale"],["🐧","펭귄","penguin"],["🦊","여우","fox"],["🐼","판다","panda"],["🐭","쥐","mouse"],["🦉","부엉이","owl"],["🐢","거북이","turtle"],["🐍","뱀","snake"],["🐝","벌","bee"],["🦋","나비","butterfly"],["🦓","얼룩말","zebra"],["🐨","코알라","koala"],["🐙","문어","octopus"]];
+const LV={easy:{pairs:6,peek:3000,name:'초급'},mid:{pairs:10,peek:0,name:'중급'},hard:{pairs:15,peek:0,name:'고급'}};
+const $=s=>document.querySelector(s);
+const opt={lv:'easy',tp:'ko',pl:'1'};
+let deck=[],open=[],lock=false,tries=0,found=0,t0=0,timer=0,turn=0,score=[0,0];
+let best={};try{best=JSON.parse(localStorage.getItem('memo-best')||'{}')}catch(e){}
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id));window.scrollTo(0,0)}
+['lv','tp','pl'].forEach(g=>$('#'+g).querySelectorAll('.opt').forEach(b=>b.onclick=()=>{opt[g]=b.dataset.v;$('#'+g).querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',x===b));tone(520,.06)}));
+$('#toPick').onclick=()=>{tone(660,.08);show('sPick')};
+$('#go').onclick=start;
+
+/* ---------- 소리: 선생님 녹음 파일 → 기기 읽어 주기 → 없음 ---------- */
+let ac=null;
+function tone(f,d,type){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.14,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.15);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d+.16)}catch(e){}}
+function chime(){[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.1),i*100))}
+const voiceCache={};
+function sayWord(a){
+  const word=opt.tp==='ko'?a[1]:a[2];
+  const url=`voice/${opt.tp}/${encodeURIComponent(word)}.mp3`;
+  if(voiceCache[url]===false){tts(word);return}
+  const au=new Audio(url);
+  au.onerror=()=>{voiceCache[url]=false;tts(word)};
+  au.play().then(()=>{voiceCache[url]=true}).catch(()=>{voiceCache[url]=false;tts(word)});
+}
+function tts(word){try{const s=window.speechSynthesis;if(!s||!window.SpeechSynthesisUtterance)return;const u=new SpeechSynthesisUtterance(word);u.lang=opt.tp==='ko'?'ko-KR':'en-US';u.rate=.85;const v=(s.getVoices()||[]).find(v=>v.lang&&v.lang.toLowerCase().startsWith(opt.tp));if(v)u.voice=v;if(s.speaking)s.cancel();setTimeout(()=>s.speak(u),60)}catch(e){}}
+
+/* ---------- 게임 ---------- */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function cols(n){const wide=innerWidth>=innerHeight*0.9;if(n===12)return wide?4:3;if(n===20)return wide?5:4;return wide?6:5}
+function start(){
+  const L=LV[opt.lv];const pick=shuffle(ANIMALS.slice()).slice(0,L.pairs);
+  deck=shuffle(pick.flatMap((a,i)=>[{id:i,a,kind:'pic'},{id:i,a,kind:'word'}]));
+  open=[];lock=false;tries=0;found=0;turn=0;score=[0,0];
+  show('sGame');layout();bar();
+  clearInterval(timer);t0=0;
+  if(L.peek){lock=true;document.querySelectorAll('.card').forEach(c=>c.classList.add('up'));toast('잘 보고 기억해요! 3초 뒤에 뒤집어요');
+    setTimeout(()=>{document.querySelectorAll('.card').forEach(c=>c.classList.remove('up'));lock=false;toast(opt.pl==='2'?'1번 친구부터 시작해요!':'카드를 두 장 뒤집어 보세요')},L.peek)}
+  else toast(opt.pl==='2'?'1번 친구부터 시작해요!':'카드를 두 장 뒤집어 보세요');
+}
+function layout(){
+  const n=deck.length,c=cols(n),rows=n/c;const b=$('#board');
+  b.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;
+  const availH=innerHeight-160;const wByH=availH/rows*0.75*c;b.style.maxWidth=Math.max(300,Math.min(980,wByH))+'px';
+  b.innerHTML=deck.map((d,i)=>`<button class="card" data-i="${i}" aria-label="뒤집힌 카드 ${i+1}"><span class="in"><span class="b"></span><span class="f">${d.kind==='pic'?`<span class="pic">${d.a[0]}</span>`:`<span class="word">${opt.tp==='ko'?d.a[1]:d.a[2]}</span>`}</span></span></button>`).join('');
+  b.querySelectorAll('.card').forEach(el=>el.onclick=()=>flip(+el.dataset.i));
+  requestAnimationFrame(sizeText);
+}
+function sizeText(){const card=$('.card');if(!card)return;const w=card.clientWidth;const b=$('#board');b.style.setProperty('--pic',Math.round(w*.55)+'px');
+  document.querySelectorAll('.card .word').forEach(e=>{const n=e.textContent.length,isKo=/[가-힣]/.test(e.textContent);e.style.fontSize=Math.round(Math.min(w*.36,w*.86/(n*(isKo?1:.56))))+'px'})}
+addEventListener('resize',()=>{if($('#sGame').classList.contains('show')){const ups=[...document.querySelectorAll('.card')].map(c=>c.className);layout();document.querySelectorAll('.card').forEach((c,i)=>c.className=ups[i])}});
+function bar(){
+  const L=LV[opt.lv];
+  const left=opt.pl==='2'?`<span class="pill ${turn===0?'turn':''}">1번 친구 <b>${score[0]}</b>쌍</span><span class="pill ${turn===1?'turn':''}">2번 친구 <b>${score[1]}</b>쌍</span>`:`<span class="pill">찾은 짝 <b>${found}</b>/${L.pairs}</span><span class="pill">뒤집은 횟수 <b>${tries}</b></span><span class="pill">시간 <b id="tm">${fmt(t0?Date.now()-t0:0)}</b></span>`;
+  $('#bar').innerHTML=`<span class="pill">${L.name} · ${opt.tp==='ko'?'한글':'영어'}</span>${left}<span class="sp"></span><button class="small" id="again">새 판</button><button class="small" id="menu">처음으로</button>`;
+  $('#again').onclick=start;$('#menu').onclick=()=>{clearInterval(timer);show('sPick')};
+}
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function toast(t){$('#toast').textContent=t}
+function flip(i){
+  if(lock)return;const el=document.querySelector(`.card[data-i="${i}"]`);if(el.classList.contains('up')||el.classList.contains('done'))return;
+  if(!t0){t0=Date.now();timer=setInterval(()=>{const e=$('#tm');if(e)e.textContent=fmt(Date.now()-t0)},500)}
+  el.classList.add('up');el.setAttribute('aria-label',deck[i].kind==='pic'?'그림 카드':(opt.tp==='ko'?deck[i].a[1]:deck[i].a[2]));tone(420+open.length*120,.05);open.push(i);
+  if(open.length<2)return;
+  tries++;lock=true;const[a,b]=open;const A=deck[a],B=deck[b];
+  if(A.id===B.id&&A.kind!==B.kind){
+    setTimeout(()=>{[a,b].forEach(k=>document.querySelector(`.card[data-i="${k}"]`).classList.add('done'));found++;if(opt.pl==='2')score[turn]++;
+      chime();sayWord(A.a);toast(`딩동댕! ${A.a[0]} ${opt.tp==='ko'?A.a[1]:A.a[2]+' ('+A.a[1]+')'}`);open=[];lock=false;bar();
+      if(found===deck.length/2)setTimeout(finish,1200);},350);
+  }else{
+    setTimeout(()=>{[a,b].forEach(k=>{const c=document.querySelector(`.card[data-i="${k}"]`);c.classList.add('miss')});tone(220,.12,'sine')},450);
+    setTimeout(()=>{[a,b].forEach(k=>{const c=document.querySelector(`.card[data-i="${k}"]`);c.classList.remove('up','miss');c.setAttribute('aria-label','뒤집힌 카드')});open=[];lock=false;
+      if(opt.pl==='2'){turn=1-turn;toast(`${turn+1}번 친구 차례예요`)}else toast(A.kind===B.kind?'그림과 이름을 하나씩 뒤집어야 짝이 돼요':'아쉬워요, 자리를 기억해 봐요!');bar()},1300);
+  }
+  bar();
+}
+function finish(){
+  clearInterval(timer);const L=LV[opt.lv],ms=Date.now()-t0;
+  const ratio=tries/L.pairs;const stars=ratio<=1.8?3:ratio<=2.6?2:1;
+  const k=opt.lv+opt.tp;let rec='';
+  if(opt.pl==='1'){if(!best[k]||tries<best[k]){best[k]=tries;try{localStorage.setItem('memo-best',JSON.stringify(best))}catch(e){};rec='<p>🏅 새 기록이에요!</p>'}else rec=`<p>지금까지 가장 좋은 기록: ${best[k]}번</p>`}
+  const head=opt.pl==='2'?(score[0]===score[1]?'비겼어요!':`${score[0]>score[1]?1:2}번 친구가 이겼어요!`):'참 잘했어요!';
+  const sub=opt.pl==='2'?`<p>1번 친구 ${score[0]}쌍 · 2번 친구 ${score[1]}쌍</p>`:`<p>${L.pairs}쌍을 ${tries}번 뒤집어서 찾았어요 · ${fmt(ms)}</p>`;
+  const used=[...new Map(deck.map(d=>[d.id,d.a])).values()];
+  $('#sEnd').innerHTML=`<div class="stars">${opt.pl==='2'?'★★★':'★'.repeat(stars)+'☆'.repeat(3-stars)}</div><h2>${head}</h2>${sub}${rec}
+   <div class="found">${used.map(a=>`<span>${a[0]} ${a[1]} · ${a[2]}</span>`).join('')}</div>
+   <div class="row"><button class="big" id="eAgain">한 판 더!</button><button class="ghost" id="eMenu">난이도 바꾸기</button></div>`;
+  show('sEnd');chime();tts(opt.tp==='ko'?'참 잘했어요!':'Great job!');
+  $('#eAgain').onclick=start;$('#eMenu').onclick=()=>show('sPick');
+  const colsC=['#ff6f61','#ffd447','#2f6bff','#47c06d','#c77dff'];
+  for(let i=0;i<40;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=colsC[i%5];c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3400)}
+}
+}
+</script>
+</body>
+</html>
