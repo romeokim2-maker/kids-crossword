@@ -1,6 +1,10 @@
 {
   "hosting": {
     "public": "public",
-    "ignore": ["firebase.json", "**/.*"]
+    "ignore": ["firebase.json", "**/.*"],
+    "redirects": [
+      { "source": "/crossword", "destination": "/crossword/", "type": 301 },
+      { "source": "/memory", "destination": "/memory/", "type": 301 }
+    ]
   }
 }

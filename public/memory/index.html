@@ -102,8 +102,8 @@ button:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
   <h3>1. 난이도를 골라요</h3>
   <div class="opts" id="lv">
     <button class="opt" data-v="easy" aria-pressed="true"><strong>초급</strong><span>6쌍 · 카드 12장</span><span>처음에 3초 동안 보여 줘요</span></button>
-    <button class="opt" data-v="mid" aria-pressed="false"><strong>중급</strong><span>10쌍 · 카드 20장</span></button>
-    <button class="opt" data-v="hard" aria-pressed="false"><strong>고급</strong><span>15쌍 · 카드 30장</span></button>
+    <button class="opt" data-v="mid" aria-pressed="false"><strong>중급</strong><span>10쌍 · 카드 20장</span><span>처음에 5초 동안 보여 줘요</span></button>
+    <button class="opt" data-v="hard" aria-pressed="false"><strong>고급</strong><span>15쌍 · 카드 30장</span><span>처음에 7초 동안 보여 줘요</span></button>
   </div>
   <h3>2. 카드 종류를 골라요</h3>
   <div class="opts two" id="tp">
@@ -126,13 +126,13 @@ button:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
 
 <section class="screen end" id="sEnd"></section>
 
-<p class="foot">동물 이름 소리는 선생님 목소리 파일이 있으면 그 목소리로, 없으면 기기의 읽어 주기 기능으로 나와요.</p>
+<p class="foot">배경음은 게임 화면의 「음악 끄기」로 끌 수 있어요. 동물 이름 소리는 선생님 목소리 파일이 있으면 그 목소리로, 없으면 기기의 읽어 주기 기능으로 나와요.</p>
 </div></main>
 
 <script>
 {
 const ANIMALS=[["🐶","강아지","dog"],["🐱","고양이","cat"],["🐰","토끼","rabbit"],["🦁","사자","lion"],["🐯","호랑이","tiger"],["🐘","코끼리","elephant"],["🦒","기린","giraffe"],["🐵","원숭이","monkey"],["🐻","곰","bear"],["🐷","돼지","pig"],["🐮","소","cow"],["🐴","말","horse"],["🐑","양","sheep"],["🦆","오리","duck"],["🐔","닭","chicken"],["🐸","개구리","frog"],["🐟","물고기","fish"],["🐳","고래","whale"],["🐧","펭귄","penguin"],["🦊","여우","fox"],["🐼","판다","panda"],["🐭","쥐","mouse"],["🦉","부엉이","owl"],["🐢","거북이","turtle"],["🐍","뱀","snake"],["🐝","벌","bee"],["🦋","나비","butterfly"],["🦓","얼룩말","zebra"],["🐨","코알라","koala"],["🐙","문어","octopus"]];
-const LV={easy:{pairs:6,peek:3000,name:'초급'},mid:{pairs:10,peek:0,name:'중급'},hard:{pairs:15,peek:0,name:'고급'}};
+const LV={easy:{pairs:6,peek:3000,name:'초급'},mid:{pairs:10,peek:5000,name:'중급'},hard:{pairs:15,peek:7000,name:'고급'}};
 const $=s=>document.querySelector(s);
 const opt={lv:'easy',tp:'ko',pl:'1'};
 let deck=[],open=[],lock=false,tries=0,found=0,t0=0,timer=0,turn=0,score=[0,0];
@@ -147,6 +147,30 @@ $('#go').onclick=start;
 let ac=null;
 function tone(f,d,type){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.14,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.15);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d+.16)}catch(e){}}
 function chime(){[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.1),i*100))}
+
+/* ---------- 배경음: 직접 만든 밝은 곡을 기기에서 연주 ---------- */
+const BGM={on:true,playing:false,timer:0,step:0,next:0,master:null};
+try{BGM.on=localStorage.getItem('memo-bgm')!=='off'}catch(e){}
+const MEL=[[64,1],[67,1],[69,1],[67,1],[64,2],[67,2],[72,2],[69,1],[67,1],[64,4],[62,1],[64,1],[67,1],[64,1],[62,2],[60,2],[62,2],[64,2],[60,4],
+ [67,1],[69,1],[72,1],[69,1],[67,2],[64,2],[69,2],[72,2],[74,4],[72,1],[69,1],[67,1],[64,1],[62,2],[64,2],[60,6],[0,2]];
+const ROOT=[48,45,41,43,48,41,43,48];
+const melAt={};{let t=0;MEL.forEach(([n,l])=>{melAt[t]=[n,l];t+=l})}
+const LOOP=64,STEP=60/112/2;
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function bgmNote(f,t,d,type,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(BGM.master);o.start(t);o.stop(t+d+.05)}
+function bgmTick(t){const s=BGM.step%LOOP;const bar=Math.floor(s/8),pos=s%8;
+  const m=melAt[s];if(m&&m[0])bgmNote(hz(m[0]),t,m[1]*STEP*.95,'triangle',.11);
+  if(pos%2===0){const r=ROOT[bar]+(pos===2||pos===6?7:0);bgmNote(hz(r),t,STEP*1.8,'sine',.13)}
+  if(pos===1||pos===5){(ROOT[bar]===45?[0,3,7]:[0,4,7]).forEach(k=>bgmNote(hz(ROOT[bar]+12+k),t,STEP*.7,'square',.012))}
+}
+function bgmLoop(){if(!BGM.playing)return;while(BGM.next<ac.currentTime+.15){bgmTick(BGM.next);BGM.next+=STEP;BGM.step++}BGM.timer=setTimeout(bgmLoop,40)}
+function bgmStart(){if(!BGM.on||BGM.playing)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  if(!BGM.master){BGM.master=ac.createGain();BGM.master.connect(ac.destination)}BGM.master.gain.setValueAtTime(.55,ac.currentTime);
+  BGM.playing=true;BGM.step=0;BGM.next=ac.currentTime+.08;bgmLoop()}catch(e){}}
+function bgmStop(){BGM.playing=false;clearTimeout(BGM.timer)}
+function bgmDuck(){if(!BGM.master||!BGM.playing)return;const t=ac.currentTime;BGM.master.gain.cancelScheduledValues(t);BGM.master.gain.setValueAtTime(.18,t);BGM.master.gain.linearRampToValueAtTime(.55,t+1.6)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bgmStop();else if($('#sGame').classList.contains('show'))bgmStart()});
+
 const voiceCache={};
 function sayWord(a){
   const word=opt.tp==='ko'?a[1]:a[2];
@@ -165,9 +189,9 @@ function start(){
   const L=LV[opt.lv];const pick=shuffle(ANIMALS.slice()).slice(0,L.pairs);
   deck=shuffle(pick.flatMap((a,i)=>[{id:i,a,kind:'pic'},{id:i,a,kind:'word'}]));
   open=[];lock=false;tries=0;found=0;turn=0;score=[0,0];
-  show('sGame');layout();bar();
+  show('sGame');layout();bar();bgmStart();
   clearInterval(timer);t0=0;
-  if(L.peek){lock=true;document.querySelectorAll('.card').forEach(c=>c.classList.add('up'));toast('잘 보고 기억해요! 3초 뒤에 뒤집어요');
+  if(L.peek){lock=true;document.querySelectorAll('.card').forEach(c=>c.classList.add('up'));let left=L.peek/1000;toast(`잘 보고 기억해요! ${left}초 뒤에 뒤집어요`);const cd=setInterval(()=>{left--;if(left>0)toast(`잘 보고 기억해요! ${left}초 뒤에 뒤집어요`);else clearInterval(cd)},1000);
     setTimeout(()=>{document.querySelectorAll('.card').forEach(c=>c.classList.remove('up'));lock=false;toast(opt.pl==='2'?'1번 친구부터 시작해요!':'카드를 두 장 뒤집어 보세요')},L.peek)}
   else toast(opt.pl==='2'?'1번 친구부터 시작해요!':'카드를 두 장 뒤집어 보세요');
 }
@@ -185,8 +209,9 @@ addEventListener('resize',()=>{if($('#sGame').classList.contains('show')){const 
 function bar(){
   const L=LV[opt.lv];
   const left=opt.pl==='2'?`<span class="pill ${turn===0?'turn':''}">1번 친구 <b>${score[0]}</b>쌍</span><span class="pill ${turn===1?'turn':''}">2번 친구 <b>${score[1]}</b>쌍</span>`:`<span class="pill">찾은 짝 <b>${found}</b>/${L.pairs}</span><span class="pill">뒤집은 횟수 <b>${tries}</b></span><span class="pill">시간 <b id="tm">${fmt(t0?Date.now()-t0:0)}</b></span>`;
-  $('#bar').innerHTML=`<span class="pill">${L.name} · ${opt.tp==='ko'?'한글':'영어'}</span>${left}<span class="sp"></span><button class="small" id="again">새 판</button><button class="small" id="menu">처음으로</button>`;
-  $('#again').onclick=start;$('#menu').onclick=()=>{clearInterval(timer);show('sPick')};
+  $('#bar').innerHTML=`<span class="pill">${L.name} · ${opt.tp==='ko'?'한글':'영어'}</span>${left}<span class="sp"></span><button class="small" id="bgm" aria-pressed="${BGM.on}">${BGM.on?'음악 끄기':'음악 켜기'}</button><button class="small" id="again">새 판</button><button class="small" id="menu">처음으로</button>`;
+  $('#again').onclick=start;$('#menu').onclick=()=>{clearInterval(timer);bgmStop();show('sPick')};
+  $('#bgm').onclick=()=>{BGM.on=!BGM.on;try{localStorage.setItem('memo-bgm',BGM.on?'on':'off')}catch(e){}if(BGM.on)bgmStart();else bgmStop();bar()};
 }
 const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function toast(t){$('#toast').textContent=t}
@@ -198,7 +223,7 @@ function flip(i){
   tries++;lock=true;const[a,b]=open;const A=deck[a],B=deck[b];
   if(A.id===B.id&&A.kind!==B.kind){
     setTimeout(()=>{[a,b].forEach(k=>document.querySelector(`.card[data-i="${k}"]`).classList.add('done'));found++;if(opt.pl==='2')score[turn]++;
-      chime();sayWord(A.a);toast(`딩동댕! ${A.a[0]} ${opt.tp==='ko'?A.a[1]:A.a[2]+' ('+A.a[1]+')'}`);open=[];lock=false;bar();
+      bgmDuck();chime();sayWord(A.a);toast(`딩동댕! ${A.a[0]} ${opt.tp==='ko'?A.a[1]:A.a[2]+' ('+A.a[1]+')'}`);open=[];lock=false;bar();
       if(found===deck.length/2)setTimeout(finish,1200);},350);
   }else{
     setTimeout(()=>{[a,b].forEach(k=>{const c=document.querySelector(`.card[data-i="${k}"]`);c.classList.add('miss')});tone(220,.12,'sine')},450);
@@ -208,7 +233,7 @@ function flip(i){
   bar();
 }
 function finish(){
-  clearInterval(timer);const L=LV[opt.lv],ms=Date.now()-t0;
+  clearInterval(timer);bgmStop();const L=LV[opt.lv],ms=Date.now()-t0;
   const ratio=tries/L.pairs;const stars=ratio<=1.8?3:ratio<=2.6?2:1;
   const k=opt.lv+opt.tp;let rec='';
   if(opt.pl==='1'){if(!best[k]||tries<best[k]){best[k]=tries;try{localStorage.setItem('memo-best',JSON.stringify(best))}catch(e){};rec='<p>🏅 새 기록이에요!</p>'}else rec=`<p>지금까지 가장 좋은 기록: ${best[k]}번</p>`}
