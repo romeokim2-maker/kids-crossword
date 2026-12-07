@@ -174,7 +174,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)bgmStop();e
 const voiceCache={};
 function sayWord(a){
   const word=opt.tp==='ko'?a[1]:a[2];
-  const url=`voice/${opt.tp}/${encodeURIComponent(word)}.mp3`;
+  const url=`/memory/voice/${opt.tp}/${encodeURIComponent(word)}.mp3`;
   if(voiceCache[url]===false){tts(word);return}
   const au=new Audio(url);
   au.onerror=()=>{voiceCache[url]=false;tts(word)};

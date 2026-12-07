@@ -2,6 +2,6 @@
   "hosting": {
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],
-    "trailingSlash": true
+    "trailingSlash": false
   }
 }
