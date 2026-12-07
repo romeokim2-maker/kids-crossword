@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#fff1a6">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="어린이 놀이터">
+
 <title>어린이 놀이터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
@@ -25,6 +33,9 @@ a:hover,a:focus-visible{border-color:#ff6f61;outline:none}
 .cards{display:inline-flex;gap:6px;margin-bottom:12px}
 .cards i{width:30px;height:40px;border-radius:7px;background:#ff6f61;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 5px,transparent 5px 10px)}
 .cards i.w{background:#fff;border:3px solid #ff6f61}
+.inst{margin-top:26px}
+#installBtn{font:inherit;font-size:24px;background:#47c06d;color:#fff;border:0;border-radius:99px;min-height:60px;padding:6px 30px;box-shadow:0 6px 0 #2f8f4e;cursor:pointer}
+.inst p{font-size:17px;opacity:.85;margin:12px auto 0;max-width:34em}
 </style>
 </head>
 <body>
@@ -35,6 +46,24 @@ a:hover,a:focus-visible{border-color:#ff6f61;outline:none}
     <a href="/crossword"><span class="grid" aria-hidden="true"><i></i><i></i><i></i><i class="e"></i><i></i><i class="e"></i><i class="e"></i><i></i><i class="e"></i></span><span class="t">십자말 풀이</span><span class="d">동물·바다·과일 9판</span></a>
     <a href="/memory"><span class="cards" aria-hidden="true"><i></i><i class="w"></i><i></i><i></i></span><span class="t">메모리카드</span><span class="d">동물 그림과 한글·영어 짝 찾기</span></a>
   </div>
+  <div class="inst" id="inst">
+    <button id="installBtn" hidden>앱으로 설치하기</button>
+    <p id="iosTip" hidden>아이폰·아이패드: 사파리 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.</p>
+    <p id="andTip" hidden>안드로이드: 크롬 오른쪽 위 <b>⋮ 메뉴</b> → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요.</p>
+  </div>
 </main>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
+<script>{
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let ev=null;const b=document.getElementById('installBtn');
+if(!standalone){
+  if(ios)document.getElementById('iosTip').hidden=false;
+  else document.getElementById('andTip').hidden=false;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;document.getElementById('andTip').hidden=true});
+  b.onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;b.hidden=true};
+  addEventListener('appinstalled',()=>{b.hidden=true;document.getElementById('andTip').hidden=true});
+}
+}</script>
 </body>
 </html>

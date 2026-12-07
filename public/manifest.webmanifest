@@ -1,0 +1,21 @@
+{
+  "name": "어린이 놀이터",
+  "short_name": "어린이 놀이터",
+  "description": "초등 1학년용 동물·과일 십자말 풀이와 동물 짝꿍 메모리 게임",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff1a6",
+  "theme_color": "#fff1a6",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "십자말 풀이", "url": "/crossword", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "메모리카드", "url": "/memory", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
