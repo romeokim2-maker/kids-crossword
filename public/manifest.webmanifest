@@ -1,7 +1,7 @@
 {
   "name": "어린이 놀이터",
   "short_name": "어린이 놀이터",
-  "description": "초등 1학년용 십자말 풀이, 동물 짝꿍 메모리, 숫자 잇고 색칠하기",
+  "description": "초등 1학년용 십자말 풀이, 동물 짝꿍 메모리, 숫자 잇고 색칠하기, 지원지태 그림책",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",
@@ -17,6 +17,7 @@
   "shortcuts": [
     { "name": "십자말 풀이", "url": "/crossword", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "메모리카드", "url": "/memory", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "숫자 잇고 색칠하기", "url": "/dots", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "숫자 잇고 색칠하기", "url": "/dots", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "지원지태 그림책", "url": "/books", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }
