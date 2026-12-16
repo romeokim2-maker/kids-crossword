@@ -16,9 +16,11 @@ $('back').addEventListener('click',()=>{location.hash='shelf'});
 
 /* ---------- 읽어 주기 ---------- */
 const synth=window.speechSynthesis;let talking=-1,token=0;
-const VO={narr:{p:1,r:.92,g:'f'},suri:{p:1.55,r:1.02,g:'f'},chan:{p:1.3,r:.95,g:'m'},dong:{p:1.12,r:.86,g:'m'},granny:{p:.78,r:.8,g:'f'},cobbler:{p:.55,r:.8,g:'m'},painter:{p:.68,r:.86,g:'m'},minho:{p:.62,r:.82,g:'m'},boy:{p:1.35,r:.98,g:'m'},dog:{p:2,r:1.1,g:'f'},pup:{p:1.4,r:.97,g:'f'},soi:{p:1.65,r:.95,g:'f'},aunt:{p:1.05,r:.92,g:'f'}};
+/* 음높이를 크게 바꾸면 기계음처럼 들려서, 인물 차이는 남녀 목소리와 작은 높낮이·빠르기로만 냅니다 */
+const VO={narr:{p:1,r:.95,g:'f'},suri:{p:1.12,r:1,g:'f'},chan:{p:1.08,r:.98,g:'m'},dong:{p:1,r:.92,g:'m'},granny:{p:.92,r:.88,g:'f'},cobbler:{p:.88,r:.88,g:'m'},painter:{p:.92,r:.9,g:'m'},minho:{p:.9,r:.88,g:'m'},boy:{p:1.1,r:1,g:'m'},dog:{p:1.2,r:1.05,g:'f'},pup:{p:1.08,r:.98,g:'f'},soi:{p:1.15,r:.97,g:'f'},aunt:{p:1.02,r:.95,g:'f'}};
 const MALE=/injoon|minsu|hyunsu|bongjin|gookmin|jian|seoyeon_m|male|남성/i;
-const pickVoice=g=>{const ko=synth.getVoices().filter(v=>/^ko/i.test(v.lang));if(!ko.length)return null;const m=ko.filter(v=>MALE.test(v.name)),f=ko.filter(v=>!MALE.test(v.name));const pref=v=>v.find(x=>/google|natural|online|yuna|sunhi|heami/i.test(x.name))||v[0];return g==='m'&&m.length?pref(m):pref(f.length?f:ko)};
+const score=v=>(/natural|neural|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/yuna|sunhi|heami|injoon|hyunsu/i.test(v.name)?1:0)+(v.localService?0:1);
+const pickVoice=g=>{const ko=synth.getVoices().filter(v=>/^ko/i.test(v.lang));if(!ko.length)return null;const m=ko.filter(v=>MALE.test(v.name)),f=ko.filter(v=>!MALE.test(v.name));const pref=v=>v.slice().sort((a,b)=>score(b)-score(a))[0];return g==='m'&&m.length?pref(m):pref(f.length?f:ko)};
 if(synth&&synth.getVoices)synth.getVoices();
 const plain=t=>t.replace(/<[^>]+>/g,'').replace(/……/g,'…').replace(/[‘’]/g,'').trim();
 const showTip=m=>{tip.textContent=m;tip.style.display='block';clearTimeout(tip._t);tip._t=setTimeout(()=>tip.style.display='none',4000)};
@@ -35,7 +37,8 @@ function segs(i){
    if(part.startsWith('"'))out.push({who:book.who[i][q++]||N,p:j,t:part.slice(1,-1)});
    else out.push({who:N,p:j,t:part})});
  });
- return out;
+ const merged=[];out.forEach(sg=>{const l=merged[merged.length-1];if(l&&l.who===sg.who&&l.p===sg.p)l.t+=' '+sg.t;else merged.push({...sg})});
+ return merged;
 }
 function talk(i){
  if(!synth||!window.SpeechSynthesisUtterance){showTip('이 브라우저에서는 읽어 주기를 쓸 수 없어요.');return}
@@ -48,7 +51,7 @@ function talk(i){
   const sg=list[k++],vo=VO[sg.who]||VO.narr,u=new SpeechSynthesisUtterance(sg.t);
   u.lang='ko-KR';const v=pickVoice(vo.g);if(v)u.voice=v;u.pitch=vo.p;u.rate=vo.r;
   u.onstart=()=>{if(me===token)lit(i,sg.p)};
-  u.onend=()=>setTimeout(step,sg.who===N0?120:220);
+  u.onend=()=>setTimeout(step,sg.who===N0?180:260);
   u.onerror=e=>{if(me===token&&e.error!=='interrupted'&&e.error!=='canceled')step()};
   synth.speak(u);
  };
