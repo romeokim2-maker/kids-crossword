@@ -17,7 +17,7 @@ $('back').addEventListener('click',()=>{location.hash='shelf'});
 /* ---------- 읽어 주기 ---------- */
 const synth=window.speechSynthesis;let talking=-1,token=0;
 /* 음높이를 크게 바꾸면 기계음처럼 들려서, 인물 차이는 남녀 목소리와 작은 높낮이·빠르기로만 냅니다 */
-const VO={narr:{p:1,r:.95,g:'f'},suri:{p:1.12,r:1,g:'f'},chan:{p:1.08,r:.98,g:'m'},dong:{p:1,r:.92,g:'m'},granny:{p:.92,r:.88,g:'f'},cobbler:{p:.88,r:.88,g:'m'},painter:{p:.92,r:.9,g:'m'},minho:{p:.9,r:.88,g:'m'},boy:{p:1.1,r:1,g:'m'},dog:{p:1.2,r:1.05,g:'f'},pup:{p:1.08,r:.98,g:'f'},soi:{p:1.15,r:.97,g:'f'},aunt:{p:1.02,r:.95,g:'f'}};
+const VO={narr:{p:1,r:.95,g:'f'},suri:{p:1.12,r:1,g:'f'},chan:{p:1.08,r:.98,g:'m'},dong:{p:1,r:.92,g:'m'},granny:{p:.92,r:.88,g:'f'},cobbler:{p:.88,r:.88,g:'m'},painter:{p:.92,r:.9,g:'m'},minho:{p:.9,r:.88,g:'m'},boy:{p:1.1,r:1,g:'m'},dog:{p:1.2,r:1.05,g:'f'},pup:{p:1.08,r:.98,g:'f'},soi:{p:1.15,r:.97,g:'f'},aunt:{p:1.02,r:.95,g:'f'},grandpa:{p:.88,r:.86,g:'m'},uncle:{p:.97,r:.96,g:'m'},bride:{p:1.06,r:.95,g:'f'},little:{p:1.18,r:.95,g:'f'}};
 const MALE=/injoon|minsu|hyunsu|bongjin|gookmin|jian|seoyeon_m|male|남성/i;
 const score=v=>(/natural|neural|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/yuna|sunhi|heami|injoon|hyunsu/i.test(v.name)?1:0)+(v.localService?0:1);
 const pickVoice=g=>{const ko=synth.getVoices().filter(v=>/^ko/i.test(v.lang));if(!ko.length)return null;const m=ko.filter(v=>MALE.test(v.name)),f=ko.filter(v=>!MALE.test(v.name));const pref=v=>v.slice().sort((a,b)=>score(b)-score(a))[0];return g==='m'&&m.length?pref(m):pref(f.length?f:ko)};
