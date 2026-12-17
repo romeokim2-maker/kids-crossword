@@ -1,5 +1,5 @@
 // 어린이 놀이터 — 인터넷이 없어도 열리도록 저장해 두는 서비스 워커
-const CACHE='play-v11';
+const CACHE='play-v12';
 const CORE = ['/', '/crossword', '/memory', '/dots', '/books', '/books/books.js', '/books/reader.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
