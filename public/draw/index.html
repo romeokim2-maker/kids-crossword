@@ -18,7 +18,7 @@
    LAYOUT: 위 제목·올리기, 가운데 무대, 아래 모드 고르기와 버튼 */
 :root{color-scheme:light dark;--bg:light-dark(#f4ead8,#221b14);--ink:light-dark(#3e2f20,#f2e7d3);--card:light-dark(#fffaf0,#2f261d);--line:light-dark(#e2d3b8,#4a3c2e);--acc:#ff6f61;--acc2:#ffc43d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;word-break:keep-all}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Gaegu',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
@@ -42,6 +42,8 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--acc2);outline-off
 .acts{display:flex;gap:6px;padding:8px 10px 10px;overflow-x:auto}
 .acts button{flex:none}
 #found{padding:0 12px;font-size:15px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:20px}
+.ai{background:linear-gradient(135deg,#7a4be0,#d9437a);border-color:transparent;color:#fff}
+.lead{font-size:20px;margin:4px 0 10px}.steps{font-size:19px;padding-left:24px;margin:0 0 14px}.steps li{margin-bottom:6px}.steps li,.lead,#aiSheet .note{text-wrap:balance}.note{font-size:16px;opacity:.75;margin:10px 0 0}
 .sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet[hidden]{display:none}
 .panel{background:var(--bg);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0005}
@@ -88,6 +90,7 @@ button:disabled{opacity:.5}
 <div class="acts">
 <button id="music" aria-pressed="false">♪ 음악 켜기</button>
 <button id="recBtn" class="primary">🎬 영상 스튜디오</button>
+<button id="aiBtn" class="ai">✨ AI로 영상 만들기</button>
 <button id="snap">사진 찍기</button>
 <button id="rot">돌리기 ↻</button>
 <button id="d1">예시: 공주</button><button id="d2">예시: 축구</button>
@@ -112,6 +115,13 @@ button:disabled{opacity:.5}
 </section>
 <section class="checks"><label><input type="checkbox" id="cIntro"> 시작 제목 화면</label><label><input type="checkbox" id="cCap"> 장면 이름 자막</label><label><input type="checkbox" id="cEndc"> 끝 화면</label><label><input type="checkbox" id="cDate"> 날짜 넣기</label><label><input type="checkbox" id="cSfx"> 바뀔 때 반짝 소리</label><label><input type="checkbox" id="cFilm"> 옛날 필름 느낌</label></section>
 <p id="sum"></p><button id="go" class="primary big">영상 만들기 시작</button>
+</div></div>
+<div id="aiSheet" class="sheet" hidden><div class="panel" role="dialog" aria-label="AI로 영상 만들기">
+<div class="ph"><b>✨ AI로 영상 만들기</b><button id="aiClose">닫기</button></div>
+<p class="lead">어른과 함께 눌러요. Claude의 그림 살리기 화면이 새로 열려요.</p>
+<ol class="steps"><li>열린 화면에서 <b>사진 올리기</b>로 그림을 다시 올려요.</li><li><b>✨ AI에게 맡기기</b>를 누르고 이야기를 써요.</li><li>AI가 짠 장면과 자막을 보고 <b>이대로 영상 만들기</b>를 눌러요.</li></ol>
+<a class="btn ai big" href="https://claude.ai/artifact/TEMmf777qocXY16stiPdRJ" target="_blank" rel="noopener">Claude에서 열기</a>
+<p class="note">그림 살리기 주인의 Claude 계정으로 로그인해야 열리고, 그 계정의 사용량을 써요.</p>
 </div></div>
 <div id="done" class="sheet" hidden><div class="panel" role="dialog" aria-label="완성된 영상">
 <div class="ph"><b>영상이 완성됐어요!</b><button id="doneClose">닫기</button></div>
@@ -833,6 +843,7 @@ function storyCap(x,W,H,u,text,a){const size=u*(W<H?6:5.6);x.save();x.globalAlph
   const lh=size*1.25,bh=lines.length*lh+size*.8,by=H-(ST.film?u*8:u*3)-bh;x.fillStyle='rgba(20,12,35,.55)';const bw=min(W*.94,max(...lines.map(l=>x.measureText(l).width))+size*1.6);
   x.beginPath();x.roundRect?x.roundRect(W/2-bw/2,by,bw,bh,size*.6):x.rect(W/2-bw/2,by,bw,bh);x.fill();lines.forEach((l,k)=>txt(x,l,W/2,by+size*.4+lh*(k+.5),size,{fill:'#fff'}));x.restore()}
 function showDone(){const url=URL.createObjectURL(lastVideo.blob),v=$('#doneVideo');v.src=url;$('#done').hidden=false;$('#doneInfo').textContent=`${(lastVideo.blob.size/1048576).toFixed(1)}MB · ${lastVideo.ext.toUpperCase()}`+(downloads?'':' · 이 화면에서는 저장할 수 없어요. 브라우저에서 열어 주세요');$('#doneSave').disabled=!downloads;try{v.play()}catch(e){}}
+$('#aiBtn').onclick=()=>$('#aiSheet').hidden=false;$('#aiClose').onclick=()=>$('#aiSheet').hidden=true;
 $('#doneClose').onclick=()=>{$('#done').hidden=true;$('#doneVideo').pause()};
 $('#doneSave').onclick=async()=>{if(!lastVideo||!downloads)return;const base=(ST.title||'그림영상').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,30);
   try{await downloads.save({filename:`${base}_${stamp()}.${lastVideo.ext}`,data:lastVideo.blob});msg('저장했어요')}
