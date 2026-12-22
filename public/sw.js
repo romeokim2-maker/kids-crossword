@@ -1,5 +1,5 @@
 // 어린이 놀이터 — 인터넷이 없어도 열리도록 저장해 두는 서비스 워커
-const CACHE='play-v23';
+const CACHE='play-v24';
 // 'voice-'로 시작하는 저장소는 AI 목소리 파일(약 130MB)이라 새 판이 나와도 지우지 않는다
 const CORE = ['/', '/crossword', '/memory', '/dots', '/books', '/books/books.js', '/books/reader.js', '/draw', '/draw/three.min.js', '/draw/videofix.js', '/draw/voice/tw.js', '/draw/voice/ort.wasm.min.js', '/draw/voice/ort-wasm-simd-threaded.mjs', '/draw/demo-princess.jpg', '/draw/demo-soccer.jpg', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
