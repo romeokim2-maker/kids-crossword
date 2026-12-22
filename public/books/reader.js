@@ -78,10 +78,10 @@ function open(b,start){
 }
 function close(){stopTalk();book=null;reader.hidden=true;shelf.hidden=false;document.title='지원지태 그림책';pagesEl.innerHTML=''}
 const go=i=>{if(!book)return;i=Math.max(0,Math.min(pages.length-1,i));pagesEl.scrollTo({left:pages[i].offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
-const mark=()=>{if(!book)return;const was=cur;cur=Math.round(pagesEl.scrollLeft/pagesEl.clientWidth);if(was!==cur&&was>=0)stopTalk();dots.forEach((d,i)=>d.classList.toggle('on',i===cur));prev.disabled=cur===0;next.disabled=cur===pages.length-1;try{localStorage.setItem(key(),cur)}catch(e){}};
+const mark=()=>{if(!book)return;const was=cur;cur=Math.round(pagesEl.scrollLeft/pagesEl.clientWidth);if(was!==cur&&was>=0)stopTalk();dots.forEach((d,i)=>d.classList.toggle('on',i===cur));prev.disabled=cur===0;$('first').disabled=cur===0;$('first').classList.toggle('end',cur===pages.length-1);next.disabled=cur===pages.length-1;try{localStorage.setItem(key(),cur)}catch(e){}};
 pagesEl.addEventListener('click',e=>{const b=e.target.closest('.spk');if(b)talk(+b.dataset.i)});
 pagesEl.addEventListener('scroll',()=>{clearTimeout(pagesEl._t);pagesEl._t=setTimeout(mark,60)});
-prev.addEventListener('click',()=>go(cur-1));next.addEventListener('click',()=>go(cur+1));
+prev.addEventListener('click',()=>go(cur-1));$('first').addEventListener('click',()=>go(0));next.addEventListener('click',()=>go(cur+1));
 addEventListener('keydown',e=>{if(!book)return;if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(cur+1)}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1)}if(e.key==='Escape')location.hash='shelf'});
 addEventListener('resize',()=>{if(book&&pages[cur])pagesEl.scrollLeft=pages[cur].offsetLeft});
 function route(){

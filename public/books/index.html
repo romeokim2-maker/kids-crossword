@@ -71,6 +71,8 @@ nav button{font:inherit;font-size:16px;min-width:48px;height:44px;padding:0 16px
 nav button:hover{border-color:var(--accent)}
 nav button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 nav button:disabled{opacity:.35;cursor:default}
+nav button.first{font-size:15px;white-space:nowrap}
+nav button.first.end{background:var(--accent);border-color:var(--accent);color:#fff}
 .dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:50vw}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--edge)}
 .dots i.on{background:var(--accent)}
@@ -127,6 +129,7 @@ nav button:disabled{opacity:.35;cursor:default}
  <button class="back" id="back">◀ 책장</button>
  <div class="pages" id="pages"></div>
  <nav>
+  <button id="first" class="first" aria-label="처음으로">⏮ 처음으로</button>
   <button id="prev" aria-label="이전 장">◀</button>
   <div class="dots" id="dots"></div>
   <button id="next" aria-label="다음 장">▶</button>
