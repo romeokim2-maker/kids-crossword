@@ -46,6 +46,7 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--acc2);outline-off
 .lead{font-size:20px;margin:4px 0 10px}.steps{font-size:19px;padding-left:24px;margin:0 0 14px}.steps li{margin-bottom:6px}.steps li,.lead,#aiSheet .note{text-wrap:balance}.note{font-size:16px;opacity:.75;margin:10px 0 0}
 .sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:20}
 [hidden]{display:none!important}
+.ttsr{align-items:end;margin-top:8px}#vAi{justify-content:center;text-align:center}#tText{display:block;width:100%;box-sizing:border-box;margin-top:8px;min-height:84px;font:17px/1.5 system-ui,sans-serif;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink);resize:vertical}#tText[hidden]{display:none}
 #vInfo{word-break:keep-all;text-wrap:balance}
 .panel{background:var(--bg);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0005}
 @media(min-width:800px){.sheet{align-items:center}.panel{border-radius:20px}}
@@ -116,7 +117,9 @@ button:disabled{opacity:.5}
 </section>
 <section id="voiceBox"><h3>목소리 넣기 <small>그림 이야기를 들려주세요</small></h3><div class="row">
 <button id="vRec">🎙 녹음하기</button><button id="vPlay" hidden>▶ 들어 보기</button><button id="vDel" hidden>지우기</button><label class="btn" for="vFile" id="vFileL">소리 파일 넣기<input id="vFile" type="file" accept="audio/*"></label></div>
-<p id="vInfo" class="note" role="status">녹음한 목소리가 영상 처음부터 나와요. 말할 때는 음악이 작아져요.</p></section>
+<div class="g2 ttsr"><label>AI 목소리<select id="tVoice"></select></label><button id="vAi" class="ai">✨ AI가 읽어 주기</button></div>
+<textarea id="tText" rows="3" maxlength="600" aria-label="AI가 읽어 줄 이야기" placeholder="AI가 읽어 줄 이야기를 써 주세요. 예: 무지개 공주가 바다로 여행을 떠났어요."></textarea>
+<p id="vInfo" class="note" role="status">직접 녹음하거나 AI에게 읽어 달라고 하세요. AI 목소리는 처음 한 번 약 130MB를 받으니 와이파이에서 눌러 주세요.</p></section>
 <section class="checks"><label><input type="checkbox" id="cIntro"> 시작 제목 화면</label><label><input type="checkbox" id="cCap"> 장면 이름 자막</label><label><input type="checkbox" id="cEndc"> 끝 화면</label><label><input type="checkbox" id="cDate"> 날짜 넣기</label><label><input type="checkbox" id="cSfx"> 바뀔 때 반짝 소리</label><label><input type="checkbox" id="cFilm"> 옛날 필름 느낌</label></section>
 <p id="sum"></p><button id="go" class="primary big">영상 만들기 시작</button>
 </div></div>
@@ -776,14 +779,14 @@ $('#studio').addEventListener('input',readUI);$('#studio').addEventListener('cha
 $('#recBtn').onclick=()=>{studioUI();$('#studio').hidden=false};$('#stClose').onclick=()=>{voiceHush();$('#studio').hidden=true};
 // ---- 목소리 ----
 let VOICE=null,VREC=null,VSRC=null;const VMAX=120;
-function voiceUI(t){$('#vRec').textContent=VREC?'■ 녹음 끝내기':VOICE?'🎙 다시 녹음하기':'🎙 녹음하기';$('#vRec').classList.toggle('primary',!!VREC);$('#vPlay').hidden=$('#vDel').hidden=!VOICE||!!VREC;$('#vFileL').hidden=!!VREC;$('#vPlay').textContent=VSRC?'■ 멈추기':'▶ 들어 보기';
-  $('#vInfo').textContent=t||(VOICE?`목소리 ${Math.round(VOICE.duration)}초가 들어가요. 영상보다 길면 장면이 저절로 길어져요.`:'녹음한 목소리가 영상 처음부터 나와요. 말할 때는 음악이 작아져요.');sumUI()}
+function voiceUI(t){$('#vRec').textContent=VREC?'■ 녹음 끝내기':VOICE?'🎙 다시 녹음하기':'🎙 녹음하기';$('#vRec').classList.toggle('primary',!!VREC);$('#vPlay').hidden=$('#vDel').hidden=!VOICE||!!VREC;$('#vFileL').hidden=!!VREC||TBUSY;$('#vRec').hidden=TBUSY;if(TBUSY)$('#vPlay').hidden=$('#vDel').hidden=true;$('#vAi').disabled=!!VREC;$('#tVoice').disabled=TBUSY;$('#tText').hidden=inPlan();$('#vAi').textContent=TBUSY?'그만두기':inPlan()?'✨ 자막을 AI가 읽어 주기':'✨ AI가 읽어 주기';$('#vPlay').textContent=VSRC?'■ 멈추기':'▶ 들어 보기';
+  $('#vInfo').textContent=t||(VOICE?`목소리 ${Math.round(VOICE.duration)}초가 들어가요. 영상보다 길면 장면이 저절로 길어져요.`:'직접 녹음하거나 AI에게 읽어 달라고 하세요. AI 목소리는 처음 한 번 약 130MB를 받으니 와이파이에서 눌러 주세요.');sumUI()}
 // 목소리를 틀면서 음악을 줄인다. 끝나면 음악 크기를 되돌린다
 function playVoice(done){stopVoice();const AC=music.AC,s=AC.createBufferSource(),g=AC.createGain(),m=music.out.gain;s.buffer=VOICE;g.gain.value=VOICE.boost||1;s.connect(g);g.connect(AC.destination);if(music.dest)g.connect(music.dest);
   m.cancelScheduledValues(AC.currentTime);m.setTargetAtTime(.14,AC.currentTime,.15);
   s.onended=()=>{if(VSRC===s){VSRC=null;m.cancelScheduledValues(AC.currentTime);m.setTargetAtTime(.55,AC.currentTime,.3);done&&done()}};VSRC=s;s.start()}
 function stopVoice(){const s=VSRC;if(!s)return;VSRC=null;s.onended=null;try{s.stop()}catch(e){}const AC=music.AC,m=music.out.gain;m.cancelScheduledValues(AC.currentTime);m.setTargetAtTime(.55,AC.currentTime,.3)}
-function voiceHush(){stopVoice();if(VREC)VREC.mr.stop();else voiceUI()}
+function voiceHush(){stopVoice();if(TBUSY)ttsStop();if(VREC)VREC.mr.stop();else voiceUI()}
 async function setVoice(blob){try{music.init();const b=await music.AC.decodeAudioData(await blob.arrayBuffer());if(b.duration<.3)throw 0;
     let pk=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i+=4)pk=max(pk,abs(d[i]))}
     if(pk<.01){VOICE=null;voiceUI('소리가 들어오지 않았어요. 마이크를 확인하고 다시 해 주세요.');return}
@@ -802,17 +805,55 @@ $('#vRec').onclick=async()=>{if(VREC){VREC.mr.stop();return}
 $('#vPlay').onclick=async()=>{if(VSRC){stopVoice();voiceUI();return}try{await music.AC.resume()}catch(e){}playVoice(()=>voiceUI());voiceUI()};
 $('#vDel').onclick=()=>{stopVoice();VOICE=null;voiceUI()};
 $('#vFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){stopVoice();setVoice(f)}};
+// ---- AI 목소리 (기기 안에서 만든다) ----
+const TTSC={"dir":"/draw/voice/","base":"https://cdn.jsdelivr.net/npm/","b64":1,"files":{"duration_predictor.onnx":{"size":3700147,"sha":"c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db","parts":["@3sln/donki-lle-voice-multi@0.1.1/c/000.js"]},"text_encoder.onnx":{"size":36416150,"sha":"c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff","parts":["@3sln/donki-lle-voice-multi@0.1.1/c/001.js","@3sln/donki-lle-voice-multi@0.1.1/c/002.js","@3sln/donki-lle-voice-multi@0.1.1/c/003.js","@3sln/donki-lle-voice-multi@0.1.1/c/004.js"]},"vector_estimator.onnx":{"size":78400833,"sha":"20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd","parts":["@3sln/donki-lle-voice-multi@0.1.1/c/005.js","@3sln/donki-lle-voice-multi@0.1.1/c/006.js","@3sln/donki-lle-voice-multi@0.1.1/c/007.js","@3sln/donki-lle-voice-multi-2@0.1.1/c/000.js","@3sln/donki-lle-voice-multi-2@0.1.1/c/001.js","@3sln/donki-lle-voice-multi-2@0.1.1/c/002.js","@3sln/donki-lle-voice-multi-2@0.1.1/c/003.js","@3sln/donki-lle-voice-multi-2@0.1.1/c/004.js","@3sln/donki-lle-voice-multi-2@0.1.1/c/005.js"]},"vocoder.onnx":{"size":25991073,"sha":"e923d60f53f95eb1ce235f1dc33ec56d9c057823c96fa6f8acf98f32b0da6152","parts":["@3sln/donki-lle-voice-multi-2@0.1.1/c/006.js","@3sln/donki-lle-voice-multi-2@0.1.1/c/007.js","@3sln/donki-lle-voice-multi-3@0.1.1/c/000.js"]},"unicode_indexer.bin":{"size":262144,"sha":"8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30","parts":["@3sln/donki-lle-voice-multi-3@0.1.1/c/002.js"]},"voice.bin":{"size":517168,"sha":"67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8","parts":["@3sln/donki-lle-voice-multi-3@0.1.1/c/003.js"]},"ort.wasm":{"size":14848852,"sha":"4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d","raw":1,"parts":["onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm"]}}};
+const TV=[['어린이',1,.86,1.17],['밝은 언니',1,1,1],['다정한 엄마',4,.95,1],['씩씩한 삼촌',5,1,1],['포근한 아빠',9,.95,1]]; // 이름, 모델 번호, 빠르기, 높이
+let TW=null,TRDY=null,TJOB=null,TBUSY=false,TNO=null;const TCLIP=new Map();
+$('#tVoice').innerHTML=TV.map((v,i)=>`<option value="${i}">${v[0]}</option>`).join('');try{$('#tVoice').value=localStorage.getItem('gs_voice')||'2'}catch(e){}if(!$('#tVoice').value)$('#tVoice').value='2';
+$('#tVoice').onchange=()=>{try{localStorage.setItem('gs_voice',$('#tVoice').value)}catch(e){}};
+function ttsLoad(){return TRDY||(TRDY=new Promise((ok,no)=>{TNO=no;const at=p=>new URL(p,location.href).href;TW=new Worker(at(TTSC.dir+'tw.js'));
+  TW.onerror=()=>ttsStop('목소리를 켜지 못했어요');
+  TW.onmessage=e=>{const m=e.data;
+    if(m.t==='load')$('#vInfo').textContent=`목소리 파일을 받는 중… ${Math.floor(m.v*100)}%`;
+    else if(m.t==='warm')$('#vInfo').textContent='목소리를 준비하는 중…';
+    else if(m.t==='ready')ok();
+    else if(m.t==='err'){if(m.at==='init')ttsStop(m.msg);else if(TJOB)TJOB.no(new Error(m.msg))}
+    else if(TJOB&&m.id===TJOB.id){if(m.t==='say')TJOB.prog(m.v);else if(m.t==='done')TJOB.ok(m.pcm)}};
+  TW.postMessage({t:'init',base:TTSC.base||at(TTSC.dir),ort:at(TTSC.dir),b64:!!TTSC.b64,files:TTSC.files})}))}
+function ttsStop(why){if(TW)TW.terminate();TW=null;TRDY=null;const e=new Error(why||'stop'),n=TNO,j=TJOB;TNO=TJOB=null;if(n)n(e);if(j)j.no(e)}
+let TID=0;
+async function ttsSay(text,vi,prog){text=text.trim();if(!/[\p{L}\p{N}]/u.test(text))return new Float32Array(0);const key=vi+'|'+text;if(TCLIP.has(key))return TCLIP.get(key);await ttsLoad();
+  const [,voice,speed,pitch]=TV[vi];let p=await new Promise((ok,no)=>{TJOB={id:++TID,ok,no,prog};TW.postMessage({t:'say',id:TID,text,voice,speed})}).finally(()=>{TJOB=null});
+  if(pitch!==1){const n=Math.floor((p.length-1)/pitch),o=new Float32Array(n);for(let i=0;i<n;i++){const x=i*pitch,k=x|0;o[i]=p[k]+(p[k+1]-p[k])*(x-k)}p=o}
+  if(TCLIP.size>60)TCLIP.clear();TCLIP.set(key,p);return p}
+function mixClips(list){const n=max(...list.map(([t,p])=>Math.round(t*44100)+p.length)),b=music.AC.createBuffer(1,n,44100),d=b.getChannelData(0);for(const [t,p] of list)d.set(p,Math.round(t*44100));b.boost=1;return b}
+const inPlan=()=>{const s=$('#aiStep2');return !!s&&!s.hidden&&s.contains($('#voiceBox'))};
+const planSig=()=>JSON.stringify([$('#tVoice').value,$('#pTitle').value,$('#pEnd').value,AIPLAN.scenes.map(s=>[s.m,s.d,s.cap])]);
+// 자막마다 따로 읽어 장면 시작에 맞추고, 읽는 시간보다 짧은 장면은 늘린다
+async function planVoice(vi,prog){const sig=planSig(),sc=AIPLAN.scenes.map(s=>({...s})),tx=[$('#pTitle').value,...sc.map(s=>s.cap),$('#pEnd').value],cl=[];
+  for(let i=0;i<tx.length;i++)cl.push(await ttsSay(tx[i],vi,v=>prog((i+v)/tx.length)));
+  const L=p=>p.length/44100,put=[[.5,cl[0]]],sd=[];let acc=0;
+  sc.forEach((s,i)=>{const p=cl[i+1],at=i?acc+.5:max(2.6,.9+L(cl[0])),d=max(s.d,p.length||!i?at+L(p)+.6-acc:0);if(p.length)put.push([at,p]);sd.push(d);acc+=d});
+  const e=cl[cl.length-1];if(e.length&&L(e)<3)put.push([acc+.4,e]);
+  if(!put.some(x=>x[1].length))throw new Error('읽을 자막이 없어요');const b=mixClips(put);b.sig=sig;b.sd=sd;b.total=acc+3.5;return b}
+async function aiRead(){if(TBUSY)return false;const plan=inPlan(),text=$('#tText').value.trim(),vi=+$('#tVoice').value;
+  if(!plan&&!text){voiceUI('AI가 읽어 줄 이야기를 먼저 써 주세요.');$('#tText').focus();return false}
+  stopVoice();music.init();TBUSY=true;voiceUI('목소리를 준비하는 중…');const prog=v=>{$('#vInfo').textContent=`AI가 이야기를 읽는 중… ${Math.floor(v*100)}%`};
+  try{let b;if(plan)b=await planVoice(vi,prog);else{const p=await ttsSay(text,vi,prog);if(!p.length)throw new Error('읽을 글이 없어요');b=mixClips([[0,p]])}
+    VOICE=b;TBUSY=false;voiceUI(plan?`AI 목소리가 자막을 읽어요. 영상은 약 ${Math.round(b.total)}초예요.`:'');return true}
+  catch(e){TBUSY=false;const m=String(e&&e.message||'');voiceUI(m==='stop'?'':/[가-힣]/.test(m)?m+'. 다시 눌러 주세요.':'목소리를 만들지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');return false}}
+$('#vAi').onclick=()=>{if(TBUSY)ttsStop();else aiRead()};
 // ---- 녹화 ----
 const SIZES={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:3':[4,3]};
 function outSize(){const [a,b]=SIZES[ST.ratio]||[16,9],s=+ST.res,sh=min(a,b);let w=Math.round(s*a/sh),h=Math.round(s*b/sh);w-=w%2;h-=h%2;return[w,h]}
-$('#go').onclick=()=>{if(VREC){msg('먼저 녹음을 끝내 주세요');voiceUI('먼저 녹음 끝내기를 눌러 주세요.');return}stopVoice();readUI();if(ST.sel.length)startRec(ST.sel.map(m=>({m,d:ST.dur})))};
+$('#go').onclick=()=>{if(TBUSY){msg('AI가 목소리를 만드는 중이에요');return}if(VREC){msg('먼저 녹음을 끝내 주세요');voiceUI('먼저 녹음 끝내기를 눌러 주세요.');return}stopVoice();readUI();if(ST.sel.length)startRec(ST.sel.map(m=>({m,d:ST.dur})))};
 async function startRec(list){
   const rc=mk(2,2);if(!rc.captureStream||!window.MediaRecorder){msg('이 기기에서는 영상 만들기가 안 돼요. 컴퓨터의 크롬에서 열어 주세요');return}
   $('#studio').hidden=true;music.init();try{await music.AC.resume()}catch(e){}
   try{await document.fonts.load('700 40px Gaegu')}catch(e){}
   const [w,h]=outSize();rc.width=w;rc.height=h;$('#hold').appendChild(rc);
   // 목소리가 영상보다 길면 장면을 고르게 늘린다
-  if(VOICE){const sum=list.reduce((a,x)=>a+x.d,0),need=VOICE.duration+.5-(ST.endc?3.5:0);if(need>sum)list=list.map(x=>({...x,d:x.d*need/sum}))}
+  if(VOICE&&!list.sync){const sum=list.reduce((a,x)=>a+x.d,0),need=VOICE.duration+.5-(ST.endc?3.5:0);if(need>sum)list=list.map(x=>({...x,d:x.d*need/sum}))}
   let acc=0;const TD=ST.trans==='none'?0:.8,segs=list.map((x,i)=>{const sg={m:x.m,start:acc,end:acc+x.d,cap:x.cap||'',tr:ST.trans==='mix'?TRANS[1+(i%(TRANS.length-2))][0]:ST.trans};acc+=x.d;return sg});segs[segs.length-1].end+=ST.endc?3.5:0;
   const stream=rc.captureStream(30);if(music.dest&&(ST.tune!=='none'||VOICE))stream.addTrack(music.dest.stream.getAudioTracks()[0]);
   const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
@@ -887,7 +928,7 @@ $('#doneSave').onclick=async()=>{if(!lastVideo||!downloads)return;const base=(ST
 $('#snap').onclick=async()=>{if(!downloads){msg('이 화면에서는 사진을 저장할 수 없어요');return}const b=await new Promise(r=>cv.toBlob(r,'image/png'));
   try{await downloads.save({filename:`그림사진_${modeName(MODE).replace(/\s/g,'')}_${stamp()}.png`,data:b});msg('사진을 저장했어요')}catch(e){msg(e&&e.code==='declined'?'저장을 취소했어요':'사진을 저장하지 못했어요')}};
 // ================= 올리기 =================
-async function loadURL(url){const img=new Image();img.src=url;try{await img.decode()}catch(e){msg('사진을 열지 못했어요');return}SRC=img;ROT=0;if(VOICE){stopVoice();VOICE=null;voiceUI()}await processArt();T0=performance.now();$('#msg').style.opacity=0}
+async function loadURL(url){const img=new Image();img.src=url;try{await img.decode()}catch(e){msg('사진을 열지 못했어요');return}SRC=img;ROT=0;if(TBUSY)ttsStop();if(VOICE){stopVoice();VOICE=null;voiceUI()}await processArt();T0=performance.now();$('#msg').style.opacity=0}
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;loadURL(URL.createObjectURL(f));e.target.value=''};
 $('#rot').onclick=async()=>{if(!SRC)return;ROT=(ROT+1)%4;await processArt()};
 $('#d1').onclick=()=>loadURL(DEMO1);$('#d2').onclick=()=>loadURL(DEMO2);
