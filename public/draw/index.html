@@ -45,7 +45,8 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--acc2);outline-off
 .ai{background:linear-gradient(135deg,#7a4be0,#d9437a);border-color:transparent;color:#fff}
 .lead{font-size:20px;margin:4px 0 10px}.steps{font-size:19px;padding-left:24px;margin:0 0 14px}.steps li{margin-bottom:6px}.steps li,.lead,#aiSheet .note{text-wrap:balance}.note{font-size:16px;opacity:.75;margin:10px 0 0}
 .sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:20}
-.sheet[hidden]{display:none}
+[hidden]{display:none!important}
+#vInfo{word-break:keep-all;text-wrap:balance}
 .panel{background:var(--bg);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0005}
 @media(min-width:800px){.sheet{align-items:center}.panel{border-radius:20px}}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-14px;background:var(--bg);padding:4px 0 8px;z-index:1}
@@ -113,6 +114,9 @@ button:disabled{opacity:.5}
 <label>그린 사람<input id="vBy" maxlength="20" placeholder="예: 지원이"></label>
 <label class="wide">마지막 한마디<input id="vEnd" maxlength="40" placeholder="예: 다음에 또 그려 줘!"></label>
 </section>
+<section id="voiceBox"><h3>목소리 넣기 <small>그림 이야기를 들려주세요</small></h3><div class="row">
+<button id="vRec">🎙 녹음하기</button><button id="vPlay" hidden>▶ 들어 보기</button><button id="vDel" hidden>지우기</button><label class="btn" for="vFile" id="vFileL">소리 파일 넣기<input id="vFile" type="file" accept="audio/*"></label></div>
+<p id="vInfo" class="note" role="status">녹음한 목소리가 영상 처음부터 나와요. 말할 때는 음악이 작아져요.</p></section>
 <section class="checks"><label><input type="checkbox" id="cIntro"> 시작 제목 화면</label><label><input type="checkbox" id="cCap"> 장면 이름 자막</label><label><input type="checkbox" id="cEndc"> 끝 화면</label><label><input type="checkbox" id="cDate"> 날짜 넣기</label><label><input type="checkbox" id="cSfx"> 바뀔 때 반짝 소리</label><label><input type="checkbox" id="cFilm"> 옛날 필름 느낌</label></section>
 <p id="sum"></p><button id="go" class="primary big">영상 만들기 시작</button>
 </div></div>
@@ -127,6 +131,7 @@ button:disabled{opacity:.5}
 <div class="ph"><b>영상이 완성됐어요!</b><button id="doneClose">닫기</button></div>
 <video id="doneVideo" controls playsinline loop></video><p id="doneInfo"></p><button id="doneSave" class="primary big">영상 저장하기</button>
 </div></div>
+<script src="/draw/videofix.js"></script>
 <script>
 {
 const DEMO1='/draw/demo-princess.jpg',DEMO2='/draw/demo-soccer.jpg';
@@ -762,33 +767,64 @@ function studioUI(){
   sumUI()}
 function readUI(){for(const [id,k] of [['trans','trans'],['ratio','ratio'],['res','res'],['tune','tune'],['camMove','cam'],['vTitle','title'],['vBy','by'],['vEnd','end']])ST[k]=$('#'+id).value;ST.dur=+$('#dur').value;
   for(const [id,k] of [['cIntro','intro'],['cCap','cap'],['cEndc','endc'],['cDate','date'],['cSfx','sfx'],['cFilm','film']])ST[k]=$('#'+id).checked;saveST();sumUI()}
-function total(){return ST.sel.length*ST.dur+(ST.endc?3.5:0)}
+function total(){return ST.sel.length?max(ST.sel.length*ST.dur+(ST.endc?3.5:0),VOICE?VOICE.duration+.5:0):0}
 function sumUI(){$('#durO').textContent=ST.dur+'초';const t=total();$('#sum').textContent=ST.sel.length?`장면 ${ST.sel.length}개 · 전체 약 ${Math.round(t)}초 · 만드는 데도 ${Math.round(t)}초쯤 걸려요`:'장면을 하나 이상 골라 주세요';$('#go').disabled=!ST.sel.length}
 $('#presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=PRESETS[+b.dataset.p].f();Object.assign(ST,{intro:true,endc:true,cap:true,ratio:ST.ratio==='9:16'&&!v.ratio?'16:9':ST.ratio,tune:'auto'},v);saveST();studioUI()};
 $('#scList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.s,i=ST.sel.indexOf(k);if(i>=0)ST.sel.splice(i,1);else ST.sel.push(k);saveST();studioUI()};
 $('#scAll').onclick=()=>{ST.sel=ALLM();saveST();studioUI()};$('#scClear').onclick=()=>{ST.sel=[];saveST();studioUI()};
 $('#studio').addEventListener('input',readUI);$('#studio').addEventListener('change',readUI);
-$('#recBtn').onclick=()=>{studioUI();$('#studio').hidden=false};$('#stClose').onclick=()=>$('#studio').hidden=true;
+$('#recBtn').onclick=()=>{studioUI();$('#studio').hidden=false};$('#stClose').onclick=()=>{voiceHush();$('#studio').hidden=true};
+// ---- 목소리 ----
+let VOICE=null,VREC=null,VSRC=null;const VMAX=120;
+function voiceUI(t){$('#vRec').textContent=VREC?'■ 녹음 끝내기':VOICE?'🎙 다시 녹음하기':'🎙 녹음하기';$('#vRec').classList.toggle('primary',!!VREC);$('#vPlay').hidden=$('#vDel').hidden=!VOICE||!!VREC;$('#vFileL').hidden=!!VREC;$('#vPlay').textContent=VSRC?'■ 멈추기':'▶ 들어 보기';
+  $('#vInfo').textContent=t||(VOICE?`목소리 ${Math.round(VOICE.duration)}초가 들어가요. 영상보다 길면 장면이 저절로 길어져요.`:'녹음한 목소리가 영상 처음부터 나와요. 말할 때는 음악이 작아져요.');sumUI()}
+// 목소리를 틀면서 음악을 줄인다. 끝나면 음악 크기를 되돌린다
+function playVoice(done){stopVoice();const AC=music.AC,s=AC.createBufferSource(),g=AC.createGain(),m=music.out.gain;s.buffer=VOICE;g.gain.value=VOICE.boost||1;s.connect(g);g.connect(AC.destination);if(music.dest)g.connect(music.dest);
+  m.cancelScheduledValues(AC.currentTime);m.setTargetAtTime(.14,AC.currentTime,.15);
+  s.onended=()=>{if(VSRC===s){VSRC=null;m.cancelScheduledValues(AC.currentTime);m.setTargetAtTime(.55,AC.currentTime,.3);done&&done()}};VSRC=s;s.start()}
+function stopVoice(){const s=VSRC;if(!s)return;VSRC=null;s.onended=null;try{s.stop()}catch(e){}const AC=music.AC,m=music.out.gain;m.cancelScheduledValues(AC.currentTime);m.setTargetAtTime(.55,AC.currentTime,.3)}
+function voiceHush(){stopVoice();if(VREC)VREC.mr.stop();else voiceUI()}
+async function setVoice(blob){try{music.init();const b=await music.AC.decodeAudioData(await blob.arrayBuffer());if(b.duration<.3)throw 0;
+    let pk=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i+=4)pk=max(pk,abs(d[i]))}
+    if(pk<.01){VOICE=null;voiceUI('소리가 들어오지 않았어요. 마이크를 확인하고 다시 해 주세요.');return}
+    if(b.duration>VMAX+2){voiceUI(`소리가 너무 길어요. ${VMAX/60}분 안쪽으로 넣어 주세요.`);return}
+    b.boost=clamp(.9/pk,1,4);VOICE=b;voiceUI()}catch(e){voiceUI('소리를 읽지 못했어요. 다시 해 주세요.')}}
+$('#vRec').onclick=async()=>{if(VREC){VREC.mr.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){voiceUI('이 기기에서는 녹음이 안 돼요. 소리 파일을 넣어 주세요.');return}
+  stopVoice();setMusic(false);$('#vRec').disabled=true;let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){voiceUI(e&&e.name==='NotFoundError'?'마이크를 찾지 못했어요.':'마이크를 쓸 수 없어요. 브라우저 설정에서 마이크를 허용해 주세요.');return}finally{$('#vRec').disabled=false}
+  if(!$('#voiceBox').offsetParent){st.getTracks().forEach(x=>x.stop());return}
+  const mr=new MediaRecorder(st),ch=[],t0=performance.now();mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  const tick=()=>{const t=(performance.now()-t0)/1000;if(t>=VMAX){mr.stop();return}$('#vInfo').textContent=`● 녹음 중 ${Math.floor(t)}초 (${VMAX/60}분까지)`},iv=setInterval(tick,250);
+  mr.onstop=()=>{clearInterval(iv);st.getTracks().forEach(x=>x.stop());VREC=null;voiceUI('목소리를 정리하는 중…');setVoice(new Blob(ch,{type:mr.mimeType}))};
+  VREC={mr};mr.start();voiceUI('● 녹음 중')};
+$('#vPlay').onclick=async()=>{if(VSRC){stopVoice();voiceUI();return}try{await music.AC.resume()}catch(e){}playVoice(()=>voiceUI());voiceUI()};
+$('#vDel').onclick=()=>{stopVoice();VOICE=null;voiceUI()};
+$('#vFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){stopVoice();setVoice(f)}};
 // ---- 녹화 ----
 const SIZES={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:3':[4,3]};
 function outSize(){const [a,b]=SIZES[ST.ratio]||[16,9],s=+ST.res,sh=min(a,b);let w=Math.round(s*a/sh),h=Math.round(s*b/sh);w-=w%2;h-=h%2;return[w,h]}
-$('#go').onclick=()=>{readUI();if(ST.sel.length)startRec(ST.sel.map(m=>({m,d:ST.dur})))};
+$('#go').onclick=()=>{if(VREC){msg('먼저 녹음을 끝내 주세요');voiceUI('먼저 녹음 끝내기를 눌러 주세요.');return}stopVoice();readUI();if(ST.sel.length)startRec(ST.sel.map(m=>({m,d:ST.dur})))};
 async function startRec(list){
   const rc=mk(2,2);if(!rc.captureStream||!window.MediaRecorder){msg('이 기기에서는 영상 만들기가 안 돼요. 컴퓨터의 크롬에서 열어 주세요');return}
   $('#studio').hidden=true;music.init();try{await music.AC.resume()}catch(e){}
   try{await document.fonts.load('700 40px Gaegu')}catch(e){}
   const [w,h]=outSize();rc.width=w;rc.height=h;$('#hold').appendChild(rc);
+  // 목소리가 영상보다 길면 장면을 고르게 늘린다
+  if(VOICE){const sum=list.reduce((a,x)=>a+x.d,0),need=VOICE.duration+.5-(ST.endc?3.5:0);if(need>sum)list=list.map(x=>({...x,d:x.d*need/sum}))}
   let acc=0;const TD=ST.trans==='none'?0:.8,segs=list.map((x,i)=>{const sg={m:x.m,start:acc,end:acc+x.d,cap:x.cap||'',tr:ST.trans==='mix'?TRANS[1+(i%(TRANS.length-2))][0]:ST.trans};acc+=x.d;return sg});segs[segs.length-1].end+=ST.endc?3.5:0;
-  const stream=rc.captureStream(30);if(music.dest&&ST.tune!=='none')stream.addTrack(music.dest.stream.getAudioTracks()[0]);
+  const stream=rc.captureStream(30);if(music.dest&&(ST.tune!=='none'||VOICE))stream.addTrack(music.dest.stream.getAudioTracks()[0]);
   const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
   let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:+ST.res>=1080?9e6:+ST.res>=720?5e6:2.5e6}:{})}catch(e){msg('영상 만들기를 시작하지 못했어요');rc.remove();return}
   const chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   REC={rc,rx:rc.getContext('2d'),w,h,segs,TD,total:segs[segs.length-1].end,mr,last:-1,prevMusic:musicOn,bufA:mk(w,h),bufB:mk(w,h),t0:performance.now(),cancel:false};
-  mr.onstop=()=>{const r=REC;REC=null;setMusic(r.prevMusic);if(r.prevMusic)music.setTune(tuneFor(MODE),true);r.rc.remove();$('#rec').style.display='none';$('#recCancel').style.display='none';
+  mr.onstop=()=>{const r=REC;REC=null;stopVoice();setMusic(r.prevMusic);if(r.prevMusic)music.setTune(tuneFor(MODE),true);r.rc.remove();$('#rec').style.display='none';$('#recCancel').style.display='none';
     if(r.cancel){msg('영상 만들기를 멈췄어요');return}
-    const type=mr.mimeType||mime||'video/webm';lastVideo={blob:new Blob(chunks,{type}),ext:type.includes('mp4')?'mp4':'webm'};showDone()};
+    const type=mr.mimeType||mime||'video/webm';$('#busy').textContent='영상을 마무리하는 중…';$('#busy').style.display='grid';const raw=new Blob(chunks,{type});
+    VideoFix.repack(raw).catch(()=>raw).then(blob=>{$('#busy').style.display='none';$('#busy').textContent='그림을 오려내는 중…';lastVideo={blob,ext:type.includes('mp4')?'mp4':'webm'};showDone()})};
   if(ST.tune!=='none'){setMusic(true);music.setTune(ST.tune==='auto'?tuneFor(segs[0].m):ST.tune,true)}else setMusic(false);
-  mr.start(1000);$('#rec').style.display='block';$('#recCancel').style.display='inline-flex'}
+  mr.start(1000);if(VOICE)playVoice();$('#rec').style.display='block';$('#recCancel').style.display='inline-flex'}
 $('#recCancel').onclick=()=>{if(REC){REC.cancel=true;REC.mr.stop()}};
 function segAt(t){const s=REC.segs;let i=s.findIndex(x=>t<x.end);if(i<0)i=s.length-1;return i}
 function localT(i,t){return t-(REC.segs[i].start-(i>0?REC.TD/2:0))}
@@ -851,7 +887,7 @@ $('#doneSave').onclick=async()=>{if(!lastVideo||!downloads)return;const base=(ST
 $('#snap').onclick=async()=>{if(!downloads){msg('이 화면에서는 사진을 저장할 수 없어요');return}const b=await new Promise(r=>cv.toBlob(r,'image/png'));
   try{await downloads.save({filename:`그림사진_${modeName(MODE).replace(/\s/g,'')}_${stamp()}.png`,data:b});msg('사진을 저장했어요')}catch(e){msg(e&&e.code==='declined'?'저장을 취소했어요':'사진을 저장하지 못했어요')}};
 // ================= 올리기 =================
-async function loadURL(url){const img=new Image();img.src=url;try{await img.decode()}catch(e){msg('사진을 열지 못했어요');return}SRC=img;ROT=0;await processArt();T0=performance.now();$('#msg').style.opacity=0}
+async function loadURL(url){const img=new Image();img.src=url;try{await img.decode()}catch(e){msg('사진을 열지 못했어요');return}SRC=img;ROT=0;if(VOICE){stopVoice();VOICE=null;voiceUI()}await processArt();T0=performance.now();$('#msg').style.opacity=0}
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;loadURL(URL.createObjectURL(f));e.target.value=''};
 $('#rot').onclick=async()=>{if(!SRC)return;ROT=(ROT+1)%4;await processArt()};
 $('#d1').onclick=()=>loadURL(DEMO1);$('#d2').onclick=()=>loadURL(DEMO2);
