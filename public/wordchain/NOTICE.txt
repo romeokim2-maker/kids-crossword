@@ -3,5 +3,8 @@
 - https://bitbucket.org/eunjeon/mecab-ko-dic
 - Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 
+낱말 뜻(mean.txt)
+- 이 게임을 위해 어린이 눈높이로 직접 쓴 풀이입니다. 국어사전에서 옮긴 글이 아닙니다.
+
 손글씨 알아보기 모델(hand.bin)
 - 직접 만든 가상 손글씨와 Google Fonts의 한글 글꼴로 이 게임을 위해 학습한 모델입니다. 글씨는 기기 밖으로 나가지 않습니다.
