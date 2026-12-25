@@ -49,6 +49,7 @@ h1,h2,h3{font-weight:400;margin:0}
 .car b{font-weight:400;text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:5px}
 .car.new{animation:hook .5s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes hook{from{transform:translateX(70px);opacity:0}}
+button.car{border:0;font-family:inherit}
 .loco{width:92px;height:74px}
 .loco svg{display:block;width:100%;height:100%}
 .play .train{padding-top:14px}
@@ -71,7 +72,11 @@ h1,h2,h3{font-weight:400;margin:0}
 .ask{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0 4px;text-align:left}
 .key{flex:none;min-width:78px;height:78px;padding:0 12px;display:grid;place-items:center;background:var(--hi);color:#3a2a00;border-radius:18px;font-size:48px;line-height:1}
 .ask p{margin:0;font-size:clamp(21px,4.6vw,27px);line-height:1.3}
-.say{min-height:3em;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;text-align:center;font-size:21px;margin:4px 0 8px}
+.mean{display:grid;gap:6px;align-content:start;min-height:4.2em;max-width:560px;margin:12px auto 0;font-size:18px;line-height:1.35}
+.mean p{margin:0;display:flex;gap:9px;align-items:baseline}
+.mean b{flex:none;font-weight:400;background:var(--c);color:#2a1d10;border-radius:9px;padding:1px 9px}
+.mean a{color:inherit;text-underline-offset:4px;padding:4px 0}
+.say{min-height:1.5em;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;text-align:center;font-size:21px;margin:4px 0 8px}
 .say.bad{color:var(--bad)}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tab{background:transparent;border:0;border-radius:18px 18px 0 0;min-height:56px;font-size:21px;padding:4px}
@@ -95,7 +100,7 @@ h1,h2,h3{font-weight:400;margin:0}
 .cell.first.dual{font-size:clamp(34px,10vw,48px)}
 .cell button{position:absolute;right:-4px;top:-4px;width:44px;height:44px;border:0;border-radius:14px;background:none;font-size:22px;opacity:.75}
 @media(max-width:480px){.open .car:last-child{display:none}.bar .small{padding:4px 12px}}
-@media(max-width:620px){.pen .key{display:none}.pen .say:empty{min-height:0;margin:0}.pen .panel{padding:10px 12px}#penGo{flex-basis:100%}.cells{grid-template-columns:repeat(2,minmax(0,165px))}}
+@media(max-width:620px){.pen .key{display:none}.pen .say:empty{min-height:0;margin:0}.pen .panel{padding:10px 12px}#penGo{flex-basis:100%}.cells{grid-template-columns:repeat(2,minmax(0,min(165px,19vh)))}.pen .mean{min-height:2.7em}.pen .mean p:not(:last-child){display:none}}
 .tools{align-items:center;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 .tools .small{background:var(--soft)}
 .note{margin:12px 0 0;text-align:center}
@@ -106,7 +111,9 @@ h1,h2,h3{font-weight:400;margin:0}
 .end h2{font-size:clamp(34px,8vw,56px);margin:6px 0}
 .end p{font-size:22px;margin:4px 0}
 .found{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px auto}
-.found span{background:var(--card);border-radius:14px;padding:4px 12px}
+.found button{background:var(--card);border:0;border-radius:14px;min-height:44px;padding:4px 14px}
+.found button[aria-pressed=true]{background:var(--hi);color:#3a2a00}
+.end .mean{min-height:3em;justify-content:center;text-align:left;margin-top:0}
 .ride{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;text-align:center;overflow:hidden}
 .ride canvas{position:absolute;inset:0;width:100%;height:100%}
 .ride div{position:relative;padding:0 90px}
@@ -148,6 +155,7 @@ h1,h2,h3{font-weight:400;margin:0}
   <div class="bar"><span class="pill" id="pCars"></span><span class="pill" id="pLife"></span><span class="pill" id="pTime" hidden></span>
     <span class="sp"><button class="small" id="snd"></button><button class="small" id="quit">그만하기</button></span></div>
   <div class="track" id="track"><div class="train" id="train"></div></div>
+  <div class="mean" id="mean"></div>
   <div class="ask"><div class="key" id="key"></div><p id="askT"></p></div>
   <div class="say" id="say" role="status" aria-live="polite"></div>
   <div class="tabs" role="tablist" aria-label="쓰는 방법">
@@ -208,6 +216,13 @@ async function loadWords(){
     if(g===2){if(!EASY.has(w[0]))EASY.set(w[0],[]);EASY.get(w[0]).push(w)}
   }
 }
+/* 낱말 뜻: 어린이 낱말마다 쉬운 말로 쓴 풀이(한 줄에 '낱말|뜻'). 풀이가 없는 낱말은 국어사전으로 잇는다 */
+const MEAN=new Map();
+async function loadMean(){
+  const r=await fetch('/wordchain/mean.txt');if(!r.ok)throw Error(r.status);
+  for(const l of (await r.text()).split('\n')){const i=l.indexOf('|');if(i>0)MEAN.set(l.slice(0,i),l.slice(i+1))}
+}
+const meanHTML=(w,i)=>`<p style="--c:${COL[i%COL.length]}"><b>${w}</b><span>${MEAN.get(w)||`<a href="https://ko.dict.naver.com/#/search?query=${encodeURIComponent(w)}" target="_blank" rel="noopener">국어사전에서 뜻 보기</a>`}</span></p>`;
 /* 흔히 쓰는 외래어 표기를 바른 표기로. 음성 인식이 이렇게 적어 줄 때도 많다 */
 const ALT={리모콘:'리모컨',쥬스:'주스',케익:'케이크',케잌:'케이크',초콜렛:'초콜릿',쵸콜릿:'초콜릿',쵸콜렛:'초콜릿',초코렛:'초콜릿',후라이팬:'프라이팬',후라이드치킨:'프라이드치킨',악세사리:'액세서리',메세지:'메시지',돈까스:'돈가스',자켓:'재킷',로보트:'로봇',스폰지:'스펀지',도너츠:'도넛',도너스:'도넛',텔레비젼:'텔레비전',테레비:'텔레비전',비스켓:'비스킷',소세지:'소시지',바베큐:'바비큐',카라멜:'캐러멜',캬라멜:'캐러멜',케찹:'케첩',케챱:'케첩',부페:'뷔페',삐에로:'피에로',팬더:'판다',쇼파:'소파',포크레인:'포클레인',헤어드라이기:'헤어드라이어',오무라이스:'오므라이스',크로와상:'크루아상',플라멩고:'플라밍고',템버린:'탬버린',트럼본:'트롬본',카페트:'카펫',커텐:'커튼',앰블란스:'앰뷸런스',엠뷸런스:'앰뷸런스',수퍼맨:'슈퍼맨',수퍼마켓:'슈퍼마켓',로케트:'로켓',밧데리:'배터리',싸이다:'사이다',싸인:'사인',싸인펜:'사인펜',싸이렌:'사이렌',써커스:'서커스',썬글라스:'선글라스',썬크림:'선크림',쏘스:'소스',에어콘:'에어컨',잠바:'점퍼',코메디:'코미디',콘테이너:'컨테이너',크리스마스츄리:'크리스마스트리',크리스탈:'크리스털',타올:'타월',까페:'카페',까스:'가스',뻐스:'버스',타블렛:'태블릿',태블렛:'태블릿',스티카:'스티커',미이라:'미라',쭈꾸미:'주꾸미',떡볶기:'떡볶이',떡뽁이:'떡볶이'};
 const fix=w=>ALT[w]&&!why(ALT[w])?ALT[w]:w,known=w=>DICT.has(w)||w in ALT;
@@ -255,7 +270,7 @@ function sound(w){
 
 /* ---------- 화면 ---------- */
 const LOCO='<div class="loco"><svg viewBox="0 0 92 74" aria-hidden="true"><rect x="50" y="8" width="38" height="56" rx="8" fill="#e8483f"/><rect x="6" y="28" width="52" height="36" rx="10" fill="#e8483f"/><rect x="16" y="8" width="14" height="22" rx="3" fill="#33414f"/><rect x="11" y="4" width="24" height="8" rx="4" fill="#33414f"/><rect x="58" y="16" width="22" height="18" rx="4" fill="#cdeaff"/><circle cx="10" cy="42" r="6" fill="#ffd447"/><path d="M2 64h88" stroke="#33414f" stroke-width="6" stroke-linecap="round"/></svg></div>';
-const carHTML=(w,i,who,isNew)=>`<div class="car${isNew?' new':''}" style="--c:${COL[i%COL.length]}">${who?`<small>${who}</small>`:''}<span>${w.slice(0,-1)}<b>${w.slice(-1)}</b></span></div>`;
+const carHTML=(w,i,who,isNew)=>`<${who?'button':'div'} class="car${isNew?' new':''}" style="--c:${COL[i%COL.length]}">${who?`<small>${who}</small>`:''}<span>${w.slice(0,-1)}<b>${w.slice(-1)}</b></span></${who?'button':'div'}>`;
 $('#demo').innerHTML=LOCO+['나비','비누','누나'].map((w,i)=>carHTML(w,i)).join('');
 function show(id){$$('.screen').forEach(s=>s.classList.toggle('show',s.id===id));$('.home').hidden=id==='sPlay';scrollTo(0,0)}
 function say(t,bad){const e=$('#say');e.classList.toggle('bad',!!bad);e.replaceChildren(...(t?[Object.assign(document.createElement('span'),{textContent:t})]:[]))}
@@ -266,7 +281,7 @@ function load(){
   const b=$('#start');b.disabled=true;b.textContent='낱말을 싣는 중…';
   loadWords().then(()=>{b.disabled=false;b.textContent='출발!';b.onclick=start},()=>{b.disabled=false;b.textContent='다시 불러오기';b.onclick=load});
 }
-load();
+load();loadMean().catch(()=>{});
 
 /* ---------- 놀이 ---------- */
 function start(){
@@ -282,12 +297,18 @@ const last=()=>G.words[G.words.length-1].w;
 const allowed=()=>starts(last().slice(-1));
 function add(w,who){
   G.words.push({w,who});G.used.add(w);
-  drawTrain();
+  drawTrain();drawMean();
 }
 function drawTrain(){
   $('#train').innerHTML=LOCO+G.words.map((x,i)=>carHTML(x.w,i,x.who,i===G.words.length-1)).join('');
   const t=$('#track');t.scrollTo({left:t.scrollWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
+/* 방금 이은 낱말과 그 앞 낱말의 뜻. 기차 칸을 누르면 그 칸의 뜻만 보여 준다 */
+function drawMean(only){
+  const n=G.words.length,k=only??Math.max(0,n-2);
+  $('#mean').innerHTML=G.words.slice(k,only===undefined?n:only+1).map((x,i)=>meanHTML(x.w,k+i)).join('');
+}
+$('#train').onclick=e=>{const c=e.target.closest('.car');if(c)drawMean([...$('#train').querySelectorAll('.car')].indexOf(c))};
 function bar(){
   $('#pCars').textContent=`${G.words.length}/${G.L.goal}칸`;
   const p=$('#pLife');p.classList.toggle('turn',G.two);
@@ -336,7 +357,7 @@ function submit(raw,force){
     ask();speak(sound(w));
   }else{
     say(note+'이어졌어요! 이제 컴퓨터가 생각해요…');bar();$('#key').textContent='…';$('#askT').textContent='컴퓨터 차례예요.';
-    if(!arrived())later(computer,note||opt.mode==='pen'?2600:1300);
+    if(!arrived())later(computer,opt.mode==='pen'?3400:note?2600:1300);
   }
   return true;
 }
@@ -388,8 +409,10 @@ function finish(win){
   if(!g.two){const k='chain-best',b=store.get(k,{}),old=b[opt.lv]||0;if(mine>old){b[opt.lv]=mine;store.set(k,b);rec='<p>🏅 새 기록이에요!</p>'}else if(old)rec=`<p>가장 좋은 기록: ${old}점</p>`}
   const head=g.two?(g.score[0]===g.score[1]?'비겼어요!':`${g.score[0]>g.score[1]?1:2}번 친구가 이겼어요!`):win?'역에 도착했어요!':'여기까지 달렸어요!';
   const sub=g.two?`1번 친구 ${g.score[0]}점 · 2번 친구 ${g.score[1]}점`:`${g.words.length}칸 기차 · 내 점수 ${mine}점`;
-  $('#endBox').innerHTML=`<div class="stars" aria-label="별 ${stars}개">${'★'.repeat(stars)+'☆'.repeat(3-stars)}</div><h2>${head}</h2><p>${sub}</p>${rec}<div class="found">${g.words.map(x=>`<span>${x.w}</span>`).join('')}</div><div class="row"><button class="big" id="again">한 판 더!</button><button class="ghost" id="menu">다시 고르기</button>${win&&!CALM()?'<button class="ghost" id="replay">기차 다시 보기</button>':''}</div>`;
+  $('#endBox').innerHTML=`<div class="stars" aria-label="별 ${stars}개">${'★'.repeat(stars)+'☆'.repeat(3-stars)}</div><h2>${head}</h2><p>${sub}</p>${rec}<p>낱말을 누르면 뜻이 나와요.</p><div class="found">${g.words.map(x=>`<button aria-pressed="false">${x.w}</button>`).join('')}</div><div class="mean" id="endMean" role="status"></div><div class="row"><button class="big" id="again">한 판 더!</button><button class="ghost" id="menu">다시 고르기</button>${win&&!CALM()?'<button class="ghost" id="replay">기차 다시 보기</button>':''}</div>`;
   show('sEnd');if(win){sWin();speak('도차캐써요! 참 자래써요!')}
+  const fb=[...$('#endBox').querySelectorAll('.found button')];
+  fb.forEach((b,i)=>b.onclick=()=>{fb.forEach(x=>x.setAttribute('aria-pressed',x===b));$('#endMean').innerHTML=meanHTML(g.words[i].w,i)});
   $('#again').onclick=start;$('#menu').onclick=()=>show('sPick');
   if($('#replay'))$('#replay').onclick=()=>ride(g.words,()=>{});
 }
@@ -592,7 +615,7 @@ $('#penGo').onclick=async()=>{
   $('#say').replaceChildren(Object.assign(document.createElement('span'),{textContent:`‘${w}’${ro(w)} 이었어요!`}),b);
   b.onclick=()=>{
     if(G!==g||G.over||last()!==w)return;
-    G.seq++;G.words.pop();G.used.delete(w);G.turn=turn;G.score[turn]--;drawTrain();say('');hush();ask();
+    G.seq++;G.words.pop();G.used.delete(w);G.turn=turn;G.score[turn]--;drawTrain();drawMean();say('');hush();ask();
     while(cells.length<st.length)addCell();st.forEach((v,i)=>{cells[i].st=v;cells[i].el.lastChild.hidden=!v.length;drawCell(cells[i])});
   };
 };
