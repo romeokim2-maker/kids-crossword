@@ -1,0 +1,7 @@
+끝말잇기 낱말 목록(words.txt)
+- mecab-ko-dic(은전한닢 프로젝트, Apache License 2.0)의 일반 명사에서 2~6글자 낱말을 뽑아 아이에게 맞지 않는 말을 빼고, 어린이 낱말을 더해 고쳐 만든 목록입니다.
+- https://bitbucket.org/eunjeon/mecab-ko-dic
+- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+손글씨 알아보기 모델(hand.bin)
+- 직접 만든 가상 손글씨와 Google Fonts의 한글 글꼴로 이 게임을 위해 학습한 모델입니다. 글씨는 기기 밖으로 나가지 않습니다.
