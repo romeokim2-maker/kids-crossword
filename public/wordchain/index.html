@@ -208,6 +208,9 @@ async function loadWords(){
     if(g===2){if(!EASY.has(w[0]))EASY.set(w[0],[]);EASY.get(w[0]).push(w)}
   }
 }
+/* 흔히 쓰는 외래어 표기를 바른 표기로. 음성 인식이 이렇게 적어 줄 때도 많다 */
+const ALT={리모콘:'리모컨',쥬스:'주스',케익:'케이크',케잌:'케이크',초콜렛:'초콜릿',쵸콜릿:'초콜릿',쵸콜렛:'초콜릿',초코렛:'초콜릿',후라이팬:'프라이팬',후라이드치킨:'프라이드치킨',악세사리:'액세서리',메세지:'메시지',돈까스:'돈가스',자켓:'재킷',로보트:'로봇',스폰지:'스펀지',도너츠:'도넛',도너스:'도넛',텔레비젼:'텔레비전',테레비:'텔레비전',비스켓:'비스킷',소세지:'소시지',바베큐:'바비큐',카라멜:'캐러멜',캬라멜:'캐러멜',케찹:'케첩',케챱:'케첩',부페:'뷔페',삐에로:'피에로',팬더:'판다',쇼파:'소파',포크레인:'포클레인',헤어드라이기:'헤어드라이어',오무라이스:'오므라이스',크로와상:'크루아상',플라멩고:'플라밍고',템버린:'탬버린',트럼본:'트롬본',카페트:'카펫',커텐:'커튼',앰블란스:'앰뷸런스',엠뷸런스:'앰뷸런스',수퍼맨:'슈퍼맨',수퍼마켓:'슈퍼마켓',로케트:'로켓',밧데리:'배터리',싸이다:'사이다',싸인:'사인',싸인펜:'사인펜',싸이렌:'사이렌',써커스:'서커스',썬글라스:'선글라스',썬크림:'선크림',쏘스:'소스',에어콘:'에어컨',잠바:'점퍼',코메디:'코미디',콘테이너:'컨테이너',크리스마스츄리:'크리스마스트리',크리스탈:'크리스털',타올:'타월',까페:'카페',까스:'가스',뻐스:'버스',타블렛:'태블릿',태블렛:'태블릿',스티카:'스티커',미이라:'미라',쭈꾸미:'주꾸미',떡볶기:'떡볶이',떡뽁이:'떡볶이'};
+const fix=w=>ALT[w]&&!why(ALT[w])?ALT[w]:w,known=w=>DICT.has(w)||w in ALT;
 const easyFrom=(ch,used)=>starts(ch).flatMap(c=>EASY.get(c)||[]).filter(w=>!used.has(w));
 const nextCount=(w,used)=>easyFrom(w[w.length-1],used).filter(x=>x!==w).length;
 const rnd=a=>a[Math.random()*a.length|0];
@@ -317,22 +320,23 @@ function why(w){
 }
 function submit(raw,force){
   if(!G||G.busy||G.over)return false;
-  const w=clean(raw),bad=why(w);
+  const said=clean(raw),w=fix(said),bad=why(w);
   if(bad){say(bad,true);sBad();return false}
-  if(!DICT.has(w)&&!force){
+  if(!known(w)&&!force){
     say(`‘${w}’는 제 사전에 없어요.`.replace(/’는/,split(w.slice(-1))[2]?'’은':'’는'),true);sBad();
     const b=document.createElement('button');b.className='small';b.textContent='어른이 확인했어요';b.onclick=()=>submit(w,true);$('#say').append(b);
     return false;
   }
   G.busy=true;G.score[G.turn]++;hush();sGood();
   add(w,G.two?`${G.turn+1}번`:'나');
+  const note=said===w?'':`‘${said}’${split(said.slice(-1))[2]?'은':'는'} ‘${w}’${split(w.slice(-1))[2]?'이':''}라고 써요. `;
   if(G.two){
-    say('이어졌어요!');G.turn=1-G.turn;
+    say(note+'이어졌어요!');G.turn=1-G.turn;
     if(arrived())return true;
     ask();speak(sound(w));
   }else{
-    say('이어졌어요! 이제 컴퓨터가 생각해요…');bar();$('#key').textContent='…';$('#askT').textContent='컴퓨터 차례예요.';
-    if(!arrived())later(computer,opt.mode==='pen'?2600:1300);
+    say(note+'이어졌어요! 이제 컴퓨터가 생각해요…');bar();$('#key').textContent='…';$('#askT').textContent='컴퓨터 차례예요.';
+    if(!arrived())later(computer,note||opt.mode==='pen'?2600:1300);
   }
   return true;
 }
@@ -484,7 +488,7 @@ $('#mic').onclick=()=>{
   r.onresult=e=>{
     if(rec!==r||done)return;const x=e.results[e.results.length-1];
     if(!x.isFinal){$('#micT').textContent=`“${x[0].transcript.trim()}”`;return}
-    done=true;const c=heard([...x].map(a=>a.transcript)),hit=c.find(w=>!why(w)&&DICT.has(w));
+    done=true;const c=heard([...x].map(a=>a.transcript)),hit=c.find(w=>!why(fix(w))&&known(fix(w)));
     if(hit){rec=null;micIdle();submit(hit)}
     else{msg=c[0]?`“${c[0]}”${ro(c[0])} 들었어요. 다시 말하려면 눌러요.`:'잘 못 들었어요. 다시 말해 볼까요?';if(c[0])submit(c[0])}
   };
