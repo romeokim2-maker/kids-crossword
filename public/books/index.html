@@ -26,6 +26,12 @@
 :root{color-scheme:light dark;--bg:light-dark(#efe6d2,#1d1a16);--paper:light-dark(#fbf6ea,#2a2620);--ink:light-dark(#3b2d22,#efe4cf);--soft:light-dark(#7a6552,#bfae95);--accent:light-dark(#d9902c,#f0b452);--edge:light-dark(#d8ccb2,#463d31)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+/* light-dark()를 모르는 사파리 17.4 이하에서도 색이 나오게 */
+@supports not (color:light-dark(#000,#fff)){
+:root{--bg:#efe6d2;--paper:#fbf6ea;--ink:#3b2d22;--soft:#7a6552;--accent:#d9902c;--edge:#d8ccb2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1a16;--paper:#2a2620;--ink:#efe4cf;--soft:#bfae95;--accent:#f0b452;--edge:#463d31}}
+:root[data-theme=dark]{--bg:#1d1a16;--paper:#2a2620;--ink:#efe4cf;--soft:#bfae95;--accent:#f0b452;--edge:#463d31}
+}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.85 "Gowun Batang","Noto Serif KR",serif;overflow:hidden}
@@ -48,7 +54,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.85 "Gowun Batang
 .spk{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border-radius:24px;border:0;background:var(--accent);color:#2b1a0c;font:700 16px/1 "Gowun Batang",serif;cursor:pointer;box-shadow:0 2px 0 rgba(60,35,10,.25)}
 .spk:hover{filter:brightness(1.05)}
 .txt p{transition:background .2s}
-.txt p.reading{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:6px;box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 22%,transparent)}
+.txt p.reading{--mark:rgba(217,146,44,.25);background:var(--mark);border-radius:6px;box-shadow:0 0 0 6px var(--mark)}
 .spk:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .spk.playing{background:#c0392b;color:#fff}
 .spk.playing .w1,.spk.playing .w2{animation:wave 1s infinite alternate}
@@ -97,7 +103,7 @@ nav button.first.end{background:var(--accent);border-color:var(--accent);color:#
 .card{display:flex;flex-direction:column;text-align:left;padding:0;border:0;border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer;overflow:hidden;box-shadow:0 1px 0 var(--edge),0 14px 30px -20px rgba(40,25,10,.5);transition:transform .15s}
 .card:hover{transform:translateY(-3px)}
 .card:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.card .cv{aspect-ratio:3/2;position:relative;background:#efe3c6}
+.card .cv{flex:none;width:100%;height:0;padding-top:66.667%;position:relative;background:#efe3c6}
 .card .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .card .meta{padding:14px 18px 18px}
 .card .no{font-size:13px;color:var(--accent);font-weight:700}

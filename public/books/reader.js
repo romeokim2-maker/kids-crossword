@@ -1,4 +1,5 @@
-{
+/* 사파리 15는 { } 블록 안의 함수가 바깥 const를 못 찾는다. 꼭 함수로 감쌀 것 */
+(()=>{
 const BOOKS=window.BOOKS;
 const $=id=>document.getElementById(id);
 const shelf=$('shelf'),reader=$('reader'),pagesEl=$('pages'),dotsEl=$('dots'),prev=$('prev'),next=$('next'),tip=$('tip');
@@ -89,4 +90,4 @@ function route(){
  if(b){if(book!==b)open(b,m[2]!=null?+m[2]:null);else if(m[2]!=null)go(+m[2])}else close();
 }
 addEventListener('hashchange',route);route();
-}
+})();

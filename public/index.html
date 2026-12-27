@@ -16,6 +16,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff1a6,#1d2240);--ink:light-dark(#3a2a12,#fff6dc);--card:light-dark(#ffffff,#2a3160)}
+/* light-dark()를 모르는 사파리 17.4 이하에서도 색이 나오게 */
+@supports not (color:light-dark(#000,#fff)){
+:root{--bg:#fff1a6;--ink:#3a2a12;--card:#ffffff}
+@media(prefers-color-scheme:dark){:root{--bg:#1d2240;--ink:#fff6dc;--card:#2a3160}}
+}
 *{box-sizing:border-box}
 body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:20px/1.45 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px 14px}
 main{width:min(1080px,100%);text-align:center}

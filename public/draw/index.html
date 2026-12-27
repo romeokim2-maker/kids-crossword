@@ -16,8 +16,14 @@
    PICTURE: 화면 대부분을 차지하는 살아 움직이는 무대 하나
    COLOUR and TYPE: 크라프트 종이색 틀, 장면마다 그 세계의 색, Gaegu 손글씨
    LAYOUT: 위 제목·올리기, 가운데 무대, 아래 모드 고르기와 버튼 */
-:root{color-scheme:light dark;--bg:light-dark(#f4ead8,#221b14);--ink:light-dark(#3e2f20,#f2e7d3);--card:light-dark(#fffaf0,#2f261d);--line:light-dark(#e2d3b8,#4a3c2e);--acc:#ff6f61;--acc2:#ffc43d}
+:root{color-scheme:light dark;--bg:light-dark(#f4ead8,#221b14);--ink:light-dark(#3e2f20,#f2e7d3);--card:light-dark(#fffaf0,#2f261d);--line:light-dark(#e2d3b8,#4a3c2e);--tray:light-dark(#efe1c8,#2a2119);--acc:#ff6f61;--acc2:#ffc43d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* light-dark()를 모르는 사파리 17.4 이하에서도 색이 나오게 */
+@supports not (color:light-dark(#000,#fff)){
+:root{--bg:#f4ead8;--ink:#3e2f20;--card:#fffaf0;--line:#e2d3b8;--tray:#efe1c8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#221b14;--ink:#f2e7d3;--card:#2f261d;--line:#4a3c2e;--tray:#2a2119}}
+:root[data-theme=dark]{--bg:#221b14;--ink:#f2e7d3;--card:#2f261d;--line:#4a3c2e;--tray:#2a2119}
+}
 *{box-sizing:border-box;min-width:0;word-break:keep-all}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Gaegu',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -36,7 +42,7 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--acc2);outline-off
 .cats{display:flex;gap:6px;padding:8px 10px 0}
 .cats button{flex:1;justify-content:center;border-radius:12px 12px 0 0;border-bottom:0}
 .cats button[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#3b2a10}
-.modes{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scroll-snap-type:x proximity;background:light-dark(#efe1c8,#2a2119);margin:0 10px;border-radius:0 0 14px 14px}
+.modes{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scroll-snap-type:x proximity;background:var(--tray);margin:0 10px;border-radius:0 0 14px 14px}
 .modes button{scroll-snap-align:start;flex:none}
 .modes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .acts{display:flex;gap:6px;padding:8px 10px 10px;overflow-x:auto}
@@ -136,7 +142,8 @@ button:disabled{opacity:.5}
 </div></div>
 <script src="/draw/videofix.js"></script>
 <script>
-{
+/* 사파리 15는 { } 블록 안의 함수가 바깥 const를 못 찾는다. 꼭 함수로 감쌀 것 */
+(()=>{
 const DEMO1='/draw/demo-princess.jpg',DEMO2='/draw/demo-soccer.jpg';
 const $=s=>document.querySelector(s);
 const S=Math.sin,C=Math.cos,PI=Math.PI,TAU=PI*2,abs=Math.abs,min=Math.min,max=Math.max;
@@ -836,7 +843,9 @@ async function planVoice(vi,prog){const sig=planSig(),sc=AIPLAN.scenes.map(s=>({
   sc.forEach((s,i)=>{const p=cl[i+1],at=i?acc+.5:max(2.6,.9+L(cl[0])),d=max(s.d,p.length||!i?at+L(p)+.6-acc:0);if(p.length)put.push([at,p]);sd.push(d);acc+=d});
   const e=cl[cl.length-1];if(e.length&&L(e)<3)put.push([acc+.4,e]);
   if(!put.some(x=>x[1].length))throw new Error('읽을 자막이 없어요');const b=mixClips(put);b.sig=sig;b.sd=sd;b.total=acc+3.5;return b}
-async function aiRead(){if(TBUSY)return false;const plan=inPlan(),text=$('#tText').value.trim(),vi=+$('#tVoice').value;
+// AI 목소리는 웹어셈블리 SIMD가 있어야 한다(아이패드는 16.4부터). 없으면 130MB를 받기 전에 알린다
+const SIMD=(()=>{try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){return false}})();
+async function aiRead(){if(TBUSY)return false;if(!SIMD){voiceUI('이 기기에서는 AI 목소리를 쓸 수 없어요. 직접 녹음하거나 소리 파일을 넣어 주세요.');return false}const plan=inPlan(),text=$('#tText').value.trim(),vi=+$('#tVoice').value;
   if(!plan&&!text){voiceUI('AI가 읽어 줄 이야기를 먼저 써 주세요.');$('#tText').focus();return false}
   stopVoice();music.init();TBUSY=true;voiceUI('목소리를 준비하는 중…');const prog=v=>{$('#vInfo').textContent=`AI가 이야기를 읽는 중… ${Math.floor(v*100)}%`};
   try{let b;if(plan)b=await planVoice(vi,prog);else{const p=await ttsSay(text,vi,prog);if(!p.length)throw new Error('읽을 글이 없어요');b=mixClips([[0,p]])}
@@ -937,7 +946,7 @@ function resize(){const r=stage.getBoundingClientRect();SDPR=min(devicePixelRati
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 renderModes();requestAnimationFrame(frame);loadURL(DEMO1);
 window.__app={setMode,get ART(){return ART}};
-}
+})();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
 </body></html>

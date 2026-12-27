@@ -22,8 +22,14 @@
    LAYOUT: 오프닝 → 난이도·주제 고르기 → 카드 판(위에 점수 줄) → 결과 */
 :root{color-scheme:light dark;--bg:light-dark(#bff0dc,#12302a);--ink:light-dark(#163b33,#e8fff6);--card:light-dark(#ffffff,#21463e);--back:#ff6f61;--back2:#ffb35c;--ok:#47c06d;--hi:#ffd447;--soft:light-dark(#e6fbf2,#1a3b34)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* light-dark()를 모르는 사파리 17.4 이하에서도 색이 나오게 */
+@supports not (color:light-dark(#000,#fff)){
+:root{--bg:#bff0dc;--ink:#163b33;--card:#ffffff;--soft:#e6fbf2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12302a;--ink:#e8fff6;--card:#21463e;--soft:#1a3b34}}
+:root[data-theme=dark]{--bg:#12302a;--ink:#e8fff6;--card:#21463e;--soft:#1a3b34}
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:20px/1.45 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:20px/1.45 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:hidden;overflow-x:clip;min-height:100vh}
 .band{padding:clamp(14px,3vw,28px) max(4vw,12px)}
 .wrap{max-width:1000px;margin:auto}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -36,10 +42,10 @@ button:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
 .fan{display:flex;justify-content:center;gap:clamp(6px,2vw,16px);margin:10px auto 30px;flex-wrap:wrap}
 .fan .mini{width:clamp(64px,14vw,110px);aspect-ratio:3/4;perspective:600px;container-type:inline-size}
 .fan .mini i{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:spin 4s ease-in-out infinite}
-.fan .mini b,.fan .mini em{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;display:grid;place-items:center;font-style:normal;font-weight:400}
+.fan .mini b,.fan .mini em{position:absolute;inset:0;border-radius:16px;-webkit-backface-visibility:hidden;backface-visibility:hidden;display:grid;place-items:center;font-style:normal;font-weight:400}
 .fan .mini b{background:var(--back);background-image:radial-gradient(circle at 50% 50%,var(--back2) 0 18%,transparent 19%),repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px);box-shadow:0 6px 0 rgba(0,0,0,.15)}
-.fan .mini em{background:var(--card);transform:rotateY(180deg);font-size:50cqw;box-shadow:0 6px 0 rgba(0,0,0,.12);overflow:hidden;white-space:nowrap}
-.fan .mini em.ko{font-size:26cqw}.fan .mini em.en{font-size:22cqw}
+.fan .mini em{background:var(--card);transform:rotateY(180deg);font-size:clamp(32px,7vw,55px);font-size:50cqw;box-shadow:0 6px 0 rgba(0,0,0,.12);overflow:hidden;white-space:nowrap}
+.fan .mini em.ko{font-size:clamp(17px,3.6vw,29px);font-size:26cqw}.fan .mini em.en{font-size:clamp(14px,3vw,24px);font-size:22cqw}
 @keyframes spin{0%,30%{transform:rotateY(0)}45%,80%{transform:rotateY(180deg)}95%,100%{transform:rotateY(360deg)}}
 .big{background:var(--back);color:#fff;border:0;border-radius:99px;min-height:68px;padding:8px 44px;font-size:30px;box-shadow:0 7px 0 #c9483c}
 .big:active{transform:translateY(4px);box-shadow:0 3px 0 #c9483c}
@@ -140,7 +146,8 @@ button:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
 </div></main>
 
 <script>
-{
+/* 사파리 15는 { } 블록 안의 함수가 바깥 const를 못 찾는다. 꼭 함수로 감쌀 것 */
+(()=>{
 const ANIMALS=[["🐶","강아지","dog"],["🐱","고양이","cat"],["🐰","토끼","rabbit"],["🦁","사자","lion"],["🐯","호랑이","tiger"],["🐘","코끼리","elephant"],["🦒","기린","giraffe"],["🐵","원숭이","monkey"],["🐻","곰","bear"],["🐷","돼지","pig"],["🐮","소","cow"],["🐴","말","horse"],["🐑","양","sheep"],["🦆","오리","duck"],["🐔","닭","chicken"],["🐸","개구리","frog"],["🐟","물고기","fish"],["🐳","고래","whale"],["🐧","펭귄","penguin"],["🦊","여우","fox"],["🐼","판다","panda"],["🐭","쥐","mouse"],["🦉","부엉이","owl"],["🐢","거북이","turtle"],["🐍","뱀","snake"],["🐝","벌","bee"],["🦋","나비","butterfly"],["🦓","얼룩말","zebra"],["🐨","코알라","koala"],["🐙","문어","octopus"]];
 const LV={easy:{pairs:6,peek:3000,name:'초급'},mid:{pairs:10,peek:5000,name:'중급'},hard:{pairs:15,peek:7000,name:'고급'}};
 const $=s=>document.querySelector(s);
@@ -258,7 +265,7 @@ function finish(){
   const colsC=['#ff6f61','#ffd447','#2f6bff','#47c06d','#c77dff'];
   for(let i=0;i<40;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=colsC[i%5];c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3400)}
 }
-}
+})();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
 </body>
