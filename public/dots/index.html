@@ -22,8 +22,14 @@
    LAYOUT: 오프닝 → 난이도·세는 방법·자유 그리기 고르기 → 도화지와 크레용 상자 → 그림첩 */
 :root{color-scheme:light dark;--bg:light-dark(#ffd84d,#1d2747);--ink:light-dark(#2b2118,#fff6dc);--soft:light-dark(#fff1a8,#2a3762);--chip:light-dark(#fffdf7,#33427a);--paper:#fffdf7;--red:#ff5a4e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* light-dark()를 모르는 사파리 17.4 이하에서도 색이 나오게 */
+@supports not (color:light-dark(#000,#fff)){
+:root{--bg:#ffd84d;--ink:#2b2118;--soft:#fff1a8;--chip:#fffdf7}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d2747;--ink:#fff6dc;--soft:#2a3762;--chip:#33427a}}
+:root[data-theme=dark]{--bg:#1d2747;--ink:#fff6dc;--soft:#2a3762;--chip:#33427a}
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:18px/1.5 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:18px/1.5 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:hidden;overflow-x:clip;min-height:100vh}
 .band{padding:clamp(14px,3vw,32px) max(4vw,12px)}
 .wrap{max-width:1080px;margin:auto}
 button{font:inherit;color:var(--ink);background:var(--chip);border:3px solid var(--ink);border-radius:99px;min-height:46px;padding:4px 16px;cursor:pointer;touch-action:manipulation}
@@ -34,7 +40,7 @@ button:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
 .open{text-align:center;padding-top:4vh}
 .open h1{font-weight:400;font-size:clamp(44px,10vw,80px);line-height:1.05;margin:0}
 .open p{font-size:clamp(20px,3.4vw,26px);margin:10px 0 18px}
-.demo{width:min(300px,70vw);aspect-ratio:1;margin:0 auto 22px;background:var(--paper);border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.demo{display:block;width:min(300px,70vw);aspect-ratio:1;margin:0 auto 22px;background:var(--paper);border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
 .big{background:var(--red);color:#fff;border:0;min-height:68px;padding:8px 44px;font-size:30px;box-shadow:0 7px 0 #b83a31}
 .big:active{transform:translateY(4px);box-shadow:0 3px 0 #b83a31}
 /* 고르기 */
@@ -155,7 +161,8 @@ button:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
 </div></main>
 
 <script>
-{
+/* 사파리 15는 { } 블록 안의 함수가 바깥 const를 못 찾는다. 꼭 함수로 감쌀 것 */
+(()=>{
 const W=800,S=8,INK='#2b2118';
 const $=s=>document.querySelector(s);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -358,7 +365,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)bgmStop();e
  requestAnimationFrame(d)}
 
 $('#starN').textContent=store.stars;renderGal();bgmBtn();
-}
+})();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
 </body>

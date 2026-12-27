@@ -19,9 +19,14 @@
    COLOUR and TYPE: 하늘색 바탕, 풀밭과 철길, 알록달록한 기차 칸 / Jua 한 가지
    LAYOUT: 오프닝 → 고르기 → 놀이(기차 · 이어 갈 글자 · 자판/말하기/펜) → 결과 */
 :root{color-scheme:light dark;--bg:light-dark(#cdeaff,#14233f);--ink:light-dark(#17304f,#eaf4ff);--card:light-dark(#ffffff,#22365c);--soft:light-dark(#e8f5ff,#1b2c4d);--grass:light-dark(#8fd67a,#2c5a3a);--rail:light-dark(#6b5744,#b9a48c);--red:#e8483f;--red2:#b5322b;--line:light-dark(#9cc4e4,#48659a);--hi:#ffd447;--bad:light-dark(#b3261e,#ffb4a9)}
+/* light-dark()를 모르는 사파리 17.4 이하에서도 색이 나오게 */
+@supports not (color:light-dark(#000,#fff)){
+:root{--bg:#cdeaff;--ink:#17304f;--card:#ffffff;--soft:#e8f5ff;--grass:#8fd67a;--rail:#6b5744;--line:#9cc4e4;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#14233f;--ink:#eaf4ff;--card:#22365c;--soft:#1b2c4d;--grass:#2c5a3a;--rail:#b9a48c;--line:#48659a;--bad:#ffb4a9}}
+}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:20px/1.45 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:20px/1.45 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:hidden;overflow-x:clip;min-height:100vh}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
