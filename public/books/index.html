@@ -122,13 +122,15 @@ nav button.first.end{background:var(--accent);border-color:var(--accent);color:#
 .txt .tag{display:inline-block;font:700 15px/1 "Gowun Batang",serif;color:var(--paper);background:var(--soft);padding:6px 12px;border-radius:14px}
 .txt .ask{display:block;font-size:.92em;color:var(--soft);border-left:3px solid var(--accent);padding:4px 0 4px 12px;margin-top:.3em}
 
+/* 읽어 주기 버튼 숨김: 사용자 요청(2027-01-01). 다시 보이려면 body의 noread 클래스를 지우면 됨 */
+body.noread .spk{display:none!important}
 </style>
 </head>
-<body>
+<body class="noread">
 <a class="home" href="/">⌂ 놀이터</a>
 <style>.home{position:fixed;left:10px;bottom:10px;z-index:20;background:#fff;color:#3a2a12;text-decoration:none;border-radius:99px;padding:8px 16px;font:700 18px/1.4 "Gowun Batang",serif;box-shadow:0 4px 0 rgba(0,0,0,.15)}body:has(#reader:not([hidden])) .home{display:none}</style>
 <main class="view shelf" id="shelf">
- <header><h1>지원지태 그림책</h1><p>읽고 싶은 사건을 골라 보세요. 스피커 버튼을 누르면 소리 내어 읽어 줍니다.</p></header>
+ <header><h1>지원지태 그림책</h1><p>읽고 싶은 사건을 골라 보세요.</p></header>
  <div class="cards" id="cards"></div>
 </main>
 <div class="view book" id="reader" hidden>

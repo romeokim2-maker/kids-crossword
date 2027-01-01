@@ -38,7 +38,7 @@ def main():
     html = (SRC / 'index.html').read_text(encoding='utf-8')
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + HEAD, 1)
     html = re.sub(r'<meta name="claude:[^>]*>\n?', '', html)
-    html = html.replace('<body>\n', '<body>\n' + HOME, 1)
+    html = re.sub(r'(<body[^>]*>\n)', lambda m: m.group(1) + HOME, html, count=1)
     html = html.replace('</body>', SW + '</body>', 1)
     assert '<base href' in html and 'class="home"' in html and 'serviceWorker' in html
     (DST / 'index.html').write_text(html, encoding='utf-8')
